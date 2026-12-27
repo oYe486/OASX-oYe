@@ -1,0 +1,40 @@
+// ignore_for_file: non_constant_identifier_names
+part of i18n;
+
+final Map<String, String> _cn_wanted_quests_config = {
+  'wanted_quests_config': '悬赏封印',
+  'before_end': '强制设定悬赏刷新前 X 分钟执行',
+  'before_end_help': '默认[00:00:00]表示不使用这个功能，不可取负值，建议最后一小时才执行悬赏[01:00:00]',
+  'invite_friend_name': '协作任务邀请特定人员',
+  'cooperation_type': '邀请好友协作类型',
+  'invite_friend_name_help':
+      '填写昵称时仅邀请该好友；留空时默认邀请列表前五位好友。两种方式均按勾选的协作类型筛选，无法区分跨服同名好友。',
+  'cooperation_type_help': '勾选需要自动邀请的协作类型，可自由多选；全不选表示不自动邀请。指定好友与默认邀请均生效。',
+  'wanted_cooperation_gold': '金币',
+  'wanted_cooperation_food': '食协',
+  'wanted_cooperation_sushi': '体协',
+  'wanted_cooperation_jade': '勾协',
+  'NoInvite': '不邀请',
+  'GoldOnly': '仅金币',
+  'JadeOnly': '仅勾协',
+  'GoldAndJade': '金币和勾协',
+  'FoodOnly': '仅食协',
+  'GoldAndFood': '金币+食协',
+  'JadeAndFood': '勾协+食协',
+  'GoldAndJadeAndFood': '金币+勾协+食协',
+  'SushiOnly': '仅体协',
+  'GoldAndSushi': '金币+体协',
+  'JadeAndSushi': '勾协+体协',
+  'GoldAndJadeAndSushi': '金币+勾协+体协',
+  'FoodAndSushi': '食协+体协',
+  'GoldAndFoodAndSushi': '金币+食协+体协',
+  'JadeAndFoodAndSushi': '勾协+食协+体协',
+  'Any': '全部',
+  'battle_priority': '打怪优先级',
+  'battle_priority_help': '默认为 挑战 > 秘闻 > 探索',
+  'cooperation_only': '只完成协作任务',
+  'cooperation_only_help': '仅在存在 邀请特定人员 时生效',
+  'unwanted_boss_names': '悬赏黑名单',
+  'unwanted_boss_name_help':
+      '填写不进行悬赏的妖怪完整名称，例如青蛙瓷器、山兔；多个名称用中文或英文逗号、顿号、分号或换行分隔，留空不限制。命中黑名单后取消该妖怪追踪，确认按钮变为追踪后关闭详情，不进行战斗。沿用原悬赏黑名单配置。',
+};

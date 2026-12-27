@@ -1,0 +1,344 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_nb_net/flutter_net.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:get/get.dart';
+import 'package:oasx/translation/i18n_content.dart';
+import 'package:oasx/api/api_client.dart';
+import 'package:oasx/modules/args/index.dart';
+import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
+import 'package:oasx/modules/home/models/config_model.dart';
+import 'package:oasx/modules/home/models/taskitem_model.dart';
+import 'package:oasx/modules/home/widgets/config_workbench.dart';
+import 'package:oasx/modules/home/widgets/glass.dart';
+import 'package:oasx/modules/settings/controllers/settings_controller.dart';
+import 'package:oasx/modules/home/widgets/task_status_panel.dart';
+import 'package:oasx/modules/common/models/storage_key.dart';
+import 'package:oasx/service/script_service.dart';
+import 'package:oasx/service/websocket_service.dart';
+
+class _ManualAdapter implements HttpClientAdapter {
+  dynamic payload;
+  final responses = <String, dynamic>{};
+  final requests = <RequestOptions>[];
+  bool offline = false;
+  RequestOptions? lastRequest;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    lastRequest = options;
+    if (offline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'offline',
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode(responses[options.path] ?? payload),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _OfflineScripts extends ScriptService {
+  @override
+  // The real service would open a network session.
+  // ignore: must_call_super
+  Future<void> onInit() async {}
+  @override
+  Future<void> onClose() async {}
+}
+
+class _Settings extends SettingsController {
+  // Skip platform initialization in the offline harness.
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+}
+
+Future<void> snapshot(WidgetTester tester, String name) async {
+  if (!Platform.environment.containsKey('OASX_SCREENSHOT_TEST')) return;
+  await tester.pump();
+  final repaint = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(const ValueKey('snapshot')),
+  );
+  await tester.runAsync(() async {
+    final image = await repaint.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    await File(
+      '${Directory.systemTemp.path}/v32-$name.png',
+    ).writeAsBytes(bytes!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late ApiClient api;
+  late _ManualAdapter adapter;
+
+  setUpAll(() async {
+    final directory = Directory.systemTemp.createTempSync('oasx-manual-api-');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => directory.path,
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+          (_) async => 'wifi',
+        );
+    GetStorage('GetStorage', directory.path);
+    await GetStorage.init();
+    await GetStorage().write(
+      StorageKey.temporaryDirectory.name,
+      directory.path,
+    );
+    if (Platform.environment.containsKey('OASX_SCREENSHOT_TEST')) {
+      for (final (family, file) in [
+        ('Microsoft YaHei', 'msyh.ttc'),
+        ('Roboto', 'msyh.ttc'),
+        ('SimSun', 'simsun.ttc'),
+        ('MaterialIcons', ''),
+      ]) {
+        final path = file.isEmpty ? null : 'C:/Windows/Fonts/$file';
+        await (FontLoader(family)..addFont(
+              path == null
+                  ? rootBundle.load('fonts/MaterialIcons-Regular.otf')
+                  : File(
+                      path,
+                    ).readAsBytes().then((b) => ByteData.sublistView(b)),
+            ))
+            .load();
+      }
+    }
+    api = ApiClient();
+    api.setAddress('http://manual.invalid');
+  });
+
+  setUp(() {
+    adapter = _ManualAdapter();
+    NetOptions.instance.dio.httpClientAdapter = adapter;
+  });
+
+  testWidgets(
+    'Desktop workspace and diagnostic report use the existing backend',
+    (tester) async {
+      Get.testMode = true;
+      addTearDown(Get.reset);
+      Get.put<SettingsController>(_Settings());
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('window_manager'),
+            (_) async => false,
+          );
+      await tester.binding.setSurfaceSize(const Size(1160, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      Get.put(WebSocketService());
+      final service = Get.put<ScriptService>(_OfflineScripts());
+      final model = ScriptModel('demo');
+      model.state.value = ScriptState.inactive;
+      model.manualTaskList.add({'name': 'Orochi', 'status': '待执行'});
+      service.addScriptModel(model);
+      Get.put(ArgsController());
+      final home = HomeDashboardController();
+      home.activeScriptName.value = 'demo';
+      home.activeWorkbenchTab.value = HomeWorkbenchTab.tasks;
+      final item = {
+        'id': 'demo_1730000000000',
+        'script_name': 'demo',
+        'time': '2026-12-22T09:15:00',
+        'diagnosis': {
+          'task': 'Orochi',
+          'type': 'Timeout',
+          'status': '待处理',
+          'message': 'offline',
+        },
+      };
+      adapter.responses.addAll({
+        '/script_menu': {
+          'Daily': ['Orochi', 'Pets'],
+          'Config': ['Script', 'Restart', 'GlobalGame'],
+        },
+        '/logs/errors': {
+          'items': [item],
+        },
+        '/logs/errors/demo_1730000000000': {
+          ...item,
+          'log': {'content': 'sample'},
+          'images': [],
+        },
+        '/logs/diagnostics/settings/demo': {
+          'save_error': true,
+          'smart_cache': true,
+          'screenshot_length': 10,
+          'action_frames': 3,
+          'page_frames': 3,
+          'dedup_frames': true,
+          'record_actions': true,
+          'history_seconds': 60,
+          'retention_days': 14,
+          'mask_export': true,
+        },
+      });
+      Future<void> waitFor(Finder target) async {
+        for (int i = 0; i < 120 && target.evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 15)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(target, findsWidgets);
+        await tester.pump();
+      }
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: Scaffold(
+            body: RepaintBoundary(
+              key: const ValueKey('snapshot'),
+              child: ConfigWorkbench(
+                controller: home,
+                scriptService: service,
+                loadingAddScript: false,
+                refreshingScripts: false,
+                onAddScriptTap: () {},
+                onRefreshScriptsTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await waitFor(find.text('任务管理'));
+      await waitFor(find.text('Orochi'));
+      expect(find.byType(DeskSplit), findsWidgets);
+      expect(find.text('Orochi'), findsWidgets);
+      expect(find.text('Pets'), findsOneWidget);
+      adapter.responses['/demo/Pets/args'] = {
+        'pets_config': [
+          {'name': 'pets_courtyard_affairs', 'type': 'boolean', 'value': true},
+        ],
+      };
+      await snapshot(tester, 'catalog');
+      await tester.tap(find.text('Pets'));
+      await waitFor(find.byTooltip('搜索参数'));
+      await waitFor(find.text('pets_config'));
+      await tester.tap(find.byTooltip('搜索参数'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'does_not_exist');
+      await tester.pumpAndSettle();
+      expect(find.text('没有匹配的参数'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('诊断').first);
+      await waitFor(find.text('错误详情'));
+      await tester.tap(find.text('打包错误日志'));
+      await waitFor(find.text('log.txt'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存设置 · demo'));
+      await waitFor(find.text('智能缓存'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 张'), findsNWidgets(3));
+      await tester.tap(find.text('取消').last);
+      await tester.pumpAndSettle();
+      await tester.binding.setSurfaceSize(const Size(620, 650));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.binding.setSurfaceSize(const Size(1080, 690));
+      await tester.pump();
+      await tester.tap(find.text('总览').first);
+      await tester.pump();
+      await waitFor(find.text('任务队列'));
+      expect(find.text('实时日志'), findsOneWidget);
+      expect(find.text('脚本点击范围'), findsOneWidget);
+      expect(find.text('实际点击位置'), findsOneWidget);
+      expect(find.text('空闲时关闭模拟器'), findsOneWidget);
+      expect(find.byTooltip(I18n.homeQuickRun.tr), findsOneWidget);
+      expect(find.byTooltip(I18n.homeQuickWait.tr), findsOneWidget);
+      model.state.value = ScriptState.running;
+      model.actualRunningTaskName.value = '八岐大蛇';
+      model.runningTask.value = TaskItemModel('demo', '八岐大蛇', '');
+      model.waitingTaskList.addAll([
+        for (final task in ['悬赏封印', '地域鬼王', '小猫咪', '式神委派', '逢魔之时'])
+          TaskItemModel('demo', task, '2026-10-20 08:30:00'),
+      ]);
+      model.suspendedTaskList.add({'name': '寮突破', 'status': '待恢复', 'count': 2});
+      model.idleTaskList.add({
+        'name': '百鬼棋局',
+        'status': '待执行',
+        'goal': '10 次',
+        'seconds': 125,
+        'count': 3,
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('执行中'), findsWidgets);
+      expect(find.text('队列与待恢复'), findsOneWidget);
+      expect(find.text('闲时任务'), findsOneWidget);
+      await snapshot(tester, 'overview');
+      final handle = find.byKey(const ValueKey('v32.layout.list0'));
+      final width = tester.getSize(find.byType(TaskStatusPanel)).width;
+      await tester.drag(handle, const Offset(92, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(TaskStatusPanel)).width,
+        greaterThan(width),
+      );
+      await tester.tap(find.byTooltip('重置布局'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(TaskStatusPanel)).width,
+        closeTo(width, 1),
+      );
+      await tester.tap(find.textContaining('并排').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('v32.layout.side')), findsOneWidget);
+      await snapshot(tester, 'side');
+      await tester.tap(find.byTooltip('放大画面'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('返回总览'), findsOneWidget);
+      await tester.tap(find.byTooltip('返回总览'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('打开日志中心'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(find.text('总览').first);
+      await tester.pumpAndSettle();
+      for (final size in const [
+        Size(260, 420),
+        Size(320, 834),
+        Size(736, 695),
+        Size(760, 510),
+        Size(1024, 780),
+        Size(1440, 900),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpAndSettle();
+        if (size.width == 320) await snapshot(tester, "narrow");
+        expect(tester.takeException(), isNull, reason: size.toString());
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+}
