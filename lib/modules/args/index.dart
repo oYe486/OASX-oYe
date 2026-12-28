@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:expansion_tile_group/expansion_tile_group.dart';
-import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_pickers/pickers.dart';
@@ -32,7 +31,6 @@ part 'widgets/time_picker.dart';
 part 'widgets/argument_view.dart';
 part 'widgets/argument_help.dart';
 part 'widgets/argument_view_actions.dart';
-part 'widgets/schedule_preview.dart';
 part 'widgets/wanted_cooperation_selection.dart';
 part 'widgets/meta_demon_bosses.dart';
 part 'controllers/args_controller.dart';
@@ -267,25 +265,47 @@ class Args extends StatelessWidget {
         ),
       );
     }
-    if (scheduler && controller.previewsSchedule) {
-      // A recalculation can be requested without changing a single field.
-      // Observe it here because LayoutBuilder runs outside the parent GetX.
+    if (scheduler &&
+        stagingMode &&
+        !lockImmediateScheduling &&
+        controller.isTimedSchedule) {
       result.add(
-        Obx(
-          () => controller.hasPendingTimingOptions
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text('schedule_external_time'.tr),
-                )
-              : SchedulePreview(
-                  key: ValueKey('preview-$selectedScript-$selectedTask'),
-                  script: selectedScript,
-                  task: selectedTask,
-                  changes: controller.scheduleChanges,
-                  recalculate: controller.recalculateSchedule.value,
-                  editable: stagingMode && !lockImmediateScheduling,
+        Obx(() {
+          final manual = controller.isFieldDirty(
+            ArgsController.schedulerGroup,
+            ArgsController.nextRunArg,
+          );
+          if (manual) {
+            return TextButton(
+              onPressed: () => controller.discardDraftField(
+                ArgsController.schedulerGroup,
+                ArgsController.nextRunArg,
+              ),
+              child: Text('schedule_undo_time'.tr),
+            );
+          }
+          if (!controller.canRecalculate) return const SizedBox.shrink();
+          if (controller.hasPendingTimingOptions) {
+            return Text('schedule_external_time'.tr);
+          }
+          final recalculate = controller.recalculateSchedule.value;
+          return Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton.icon(
+                icon: Icon(recalculate ? Icons.undo : Icons.update),
+                onPressed: controller.toggleRecalculation,
+                label: Text(
+                  recalculate
+                      ? 'schedule_undo_recalculate'.tr
+                      : 'schedule_recalculate'.tr,
                 ),
-        ),
+              ),
+              Text(recalculate ? 'schedule_on_save'.tr : 'schedule_keep'.tr),
+            ],
+          );
+        }),
       );
     }
     return result;

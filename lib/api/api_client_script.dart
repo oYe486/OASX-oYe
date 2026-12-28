@@ -1,34 +1,23 @@
 part of 'api_client.dart';
 
 class SchedulePlan {
-  const SchedulePlan({
-    this.nextRun,
-    this.latest,
-    required this.reason,
-    required this.canRecalculate,
-  });
+  const SchedulePlan({this.nextRun, required this.reason});
 
   final String? nextRun;
-  final String? latest;
   final String reason;
-  final bool canRecalculate;
 }
 
 extension ApiClientScriptX on ApiClient {
-  /// Preview is deliberately a separate, read-only endpoint. Only a saved
-  /// draft may replace the actual plan, even when no fields have changed.
-  Future<ApiResult<SchedulePlan>> planSchedule(
+  Future<ApiResult<SchedulePlan>> applySchedule(
     String scriptName,
     String taskName, {
     required Map<String, dynamic> changes,
     required bool recalculate,
-    required bool preview,
   }) async {
-    final endpoint = preview ? 'preview' : 'apply';
-    final fallback = preview ? '无法试算下次执行时间' : '调度设置保存失败';
+    const fallback = '调度设置保存失败';
     try {
       final response = await NetOptions.instance.dio.post<dynamic>(
-        '/$scriptName/$taskName/schedule/$endpoint',
+        '/$scriptName/$taskName/schedule/apply',
         data: {'changes': changes, 'recalculate': recalculate},
         options: _configNoCacheOptions().copyWith(
           contentType: Headers.jsonContentType,
@@ -37,21 +26,19 @@ extension ApiClientScriptX on ApiClient {
       );
       final status = _responseStatusCode(response.data, response.statusCode);
       final result = _asJsonMap(_responsePayload(response.data));
-      if (status != 200 || (!preview && result['saved'] != true)) {
+      if (status != 200 || result['saved'] != true) {
         return ApiResult.failure(
           _configTransferErrorMessage(result, fallback),
           status,
         );
       }
-      if (result['reason'] is! String || result['can_recalculate'] is! bool) {
+      if (result['reason'] is! String) {
         return ApiResult.failure(fallback);
       }
       return ApiResult.success(
         SchedulePlan(
           nextRun: result['next_run'] as String?,
-          latest: result['latest'] as String?,
           reason: result['reason'],
-          canRecalculate: result['can_recalculate'],
         ),
       );
     } on DioException {

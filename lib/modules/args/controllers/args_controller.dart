@@ -562,6 +562,7 @@ class ArgumentModel {
   final List<String> executionModes;
   final List<String> timingRules;
   final String? ruleHint;
+  final bool canRecalculate;
   String? planReason;
 
   ArgumentModel(
@@ -576,6 +577,7 @@ class ArgumentModel {
     this.executionModes = const [],
     this.timingRules = const [],
     this.ruleHint,
+    this.canRecalculate = true,
     this.planReason,
     this.source,
   });
@@ -596,6 +598,7 @@ class ArgumentModel {
       type: json['type'] as String,
       executionModes: List<String>.from(json['execution_modes'] ?? const []),
       timingRules: List<String>.from(json['timing_rules'] ?? const []),
+      canRecalculate: json['can_recalculate'] as bool? ?? true,
       ruleHint: json['rule_hint'] as String?,
       planReason: json['plan_reason'] as String?,
     );

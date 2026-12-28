@@ -14,10 +14,11 @@ extension ScheduleDraft on ArgsController {
   ArgumentModel? get timingRule =>
       findArgument(ArgsController.schedulerGroup, 'timing_rule');
 
-  bool get previewsSchedule => timingRule != null && executionMode == '定时执行';
+  bool get isTimedSchedule => timingRule != null && executionMode == '定时执行';
+
+  bool get canRecalculate => timingRule?.canRecalculate == true;
 
   // The planner reads these task-specific settings from the saved task.
-  // Don't preview another group's unsaved value as if it were already active.
   bool _isTimingOption(String key) =>
       key == 'dokan_config::weekend_abyss_enable' ||
       key == 'frog_boss_config::before_end_frog' ||
@@ -38,7 +39,8 @@ extension ScheduleDraft on ArgsController {
   };
 
   void toggleRecalculation() {
-    if (!previewsSchedule ||
+    if (!isTimedSchedule ||
+        !canRecalculate ||
         hasPendingTimingOptions ||
         isSavingDraft.value ||
         isFieldDirty(
@@ -65,12 +67,11 @@ extension ScheduleDraft on ArgsController {
         // Keep successful plans on a partial failure. A retry must not
         // recalculate them a second time or draw a different random delay.
         if (_appliedSchedules.containsKey(config)) continue;
-        final result = await ApiClient().planSchedule(
+        final result = await ApiClient().applySchedule(
           config,
           _loadedTask,
           changes: changes,
           recalculate: recalculate,
-          preview: false,
         );
         if (_loadGeneration != generation) return false;
         if (result.isSuccess && result.data != null) {

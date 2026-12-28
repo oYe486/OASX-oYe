@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,6 +48,7 @@ Map<String, dynamic> parameters({bool special = false}) => {
       'value': special ? '任务专用规则' : interval,
       'enumEnum': special ? ['任务专用规则'] : [interval, fixed, cross],
       'execution_modes': [timed],
+      'can_recalculate': !special,
       if (special) 'rule_hint': '在游戏内读取剩余时间',
     },
     if (!special) ...[
@@ -90,9 +90,7 @@ Map<String, dynamic> parameters({bool special = false}) => {
 class _Backend implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   final failed = <String>{};
-  final deferred = <Completer<void>>[];
   bool special = false;
-  int previews = 0;
   List<RequestOptions> get saves =>
       requests.where((q) => q.path.endsWith('/apply')).toList();
 
@@ -104,22 +102,15 @@ class _Backend implements HttpClientAdapter {
   ) async {
     requests.add(options);
     final path = options.path;
-    final preview = path.endsWith('/preview');
-    final serial = preview ? ++previews : 0;
-    if (preview && deferred.isNotEmpty) await deferred.removeAt(0).future;
     final fail = failed.contains(path);
     final payload = fail
         ? {'detail': '执行时刻超出活动窗口'}
         : path.endsWith('/args')
         ? parameters(special: special)
         : {
-            if (!preview) 'saved': true,
-            'can_recalculate': !special,
-            'next_run': special ? null : (preview ? original : updated),
-            'latest': special
-                ? null
-                : (preview ? '2026-12-15 12:05:00' : updated),
-            'reason': preview ? '预览 $serial' : '计划已更新',
+            'saved': true,
+            'next_run': special ? null : updated,
+            'reason': '计划已更新',
           };
     return ResponseBody.fromString(
       jsonEncode(payload),
@@ -244,7 +235,7 @@ void main() {
         c.stageArgumentChange(group, 'next_run', updated, 'date_time');
         expect(c.recalculateSchedule.value, isFalse);
         c.stageArgumentChange(group, 'execution_mode', mode, 'enum');
-        expect(c.previewsSchedule, isFalse);
+        expect(c.isTimedSchedule, isFalse);
         expect(
           c.isArgumentVisible(group, c.findArgument(group, 'enable')!),
           isTrue,
@@ -318,12 +309,10 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('time rules filter live fields and discard stale responses', (
+  testWidgets('time rules filter live fields without sending drafts', (
     tester,
   ) async {
     final c = (await tester.runAsync(() => load()))!;
-    final blocked = Completer<void>();
-    backend.deferred.add(blocked);
     await mount(tester);
     expect(find.text('启用'), findsOneWidget);
     expect(find.text('成功后间隔'), findsOneWidget);
@@ -335,12 +324,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('跨日执行时刻'), findsOneWidget);
     expect(find.text('每隔几天执行'), findsNothing);
-    expect(find.text('预览 2'), findsOneWidget);
-    expect(find.text('$original 至 2026-12-15 12:05:00'), findsOneWidget);
-    blocked.complete();
-    await tester.pumpAndSettle();
-    expect(find.text('预览 2'), findsOneWidget);
-    expect(find.text('预览 1'), findsNothing);
+    expect(
+      backend.requests.where((q) => q.path.contains('/schedule/')),
+      isEmpty,
+    );
     final recalc = find.text('重新计算下次执行时间');
     await tester.ensureVisible(recalc);
     await tester.tap(recalc);
@@ -350,7 +337,10 @@ void main() {
     expect(find.text('保存时将从现在重新计算'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(backend.requests.last.data['recalculate'], isTrue);
+    expect(
+      backend.requests.where((q) => q.path.contains('/schedule/')),
+      isEmpty,
+    );
     c.stageArgumentChange(group, 'timing_rule', fixed, 'enum');
     await tester.pump();
     expect(find.text('成功后间隔'), findsNothing);
@@ -359,7 +349,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('启用'), findsOneWidget);
     expect(find.text('定时规则'), findsNothing);
-    expect(find.byType(SchedulePreview), findsNothing);
+    expect(find.text('重新计算下次执行时间'), findsNothing);
     expect(c.recalculateSchedule.value, isFalse);
     expect(backend.saves, isEmpty);
     expect(tester.takeException(), isNull);
