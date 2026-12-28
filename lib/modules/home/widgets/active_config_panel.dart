@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/api/api_client.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
@@ -51,7 +52,9 @@ class ActiveConfigPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Glass(
+      flat: true,
+      solid: true,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Obx(() {

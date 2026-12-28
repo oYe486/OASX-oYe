@@ -29,7 +29,7 @@ class LogCenterLogText extends StatelessWidget {
     final richText = line.length <= kErrorLogPlainTextThreshold;
     final selectionStyle = DefaultSelectionStyle.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: RichText(
         text: TextSpan(
           style: style,
@@ -52,7 +52,8 @@ class LogCenterLogText extends StatelessWidget {
   TextStyle _selectStyle(BuildContext context) {
     return Theme.of(context).textTheme.bodyMedium!.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
-      height: 1.4,
+      fontSize: 13,
+      height: 1.5,
     );
   }
 }

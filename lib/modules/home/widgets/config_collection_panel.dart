@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/common/models/config_drag_payload.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
@@ -81,7 +82,9 @@ class _ConfigCollectionPanelState extends State<ConfigCollectionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Glass(
+      flat: true,
+      solid: true,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Obx(() {

@@ -225,7 +225,7 @@ void main() {
     // An intentional wait remains available and carries the actual row origin.
     final row = find.ancestor(
       of: find.text('AreaBoss'),
-      matching: find.byType(Card),
+      matching: find.byType(ActiveConfigPanel),
     );
     // All row action tooltips are in overview order: Hunt, AreaBoss, Pets.
     expect(row, findsOneWidget);

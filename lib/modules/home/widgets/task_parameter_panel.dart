@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/args/index.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
@@ -68,13 +69,39 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
                 },
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
-              const SizedBox(width: 4),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  taskIcon(_taskName.tr),
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  _taskName.tr,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _taskName.tr,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      _scriptName,
+                      style: TextStyle(color: muted(context), fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
               IconButton(
@@ -103,7 +130,10 @@ class _TaskParameterPanelState extends State<TaskParameterPanel> {
             TextField(
               key: ValueKey(_loadKey),
               autofocus: true,
-              decoration: const InputDecoration(hintText: '搜索参数'),
+              decoration: const InputDecoration(
+                hintText: '搜索参数名称或说明',
+                prefixIcon: Icon(Icons.search_rounded, size: 18),
+              ),
               onChanged: (v) => setState(() => _query = v),
             ),
           const SizedBox(height: 8),

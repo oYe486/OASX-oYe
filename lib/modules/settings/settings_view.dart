@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:oasx/modules/home/widgets/glass.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 
@@ -13,10 +14,7 @@ import 'package:oasx/translation/i18n_content.dart';
 import 'package:oasx/utils/platform_utils.dart';
 
 class SettingsView extends StatefulWidget {
-  const SettingsView({
-    super.key,
-    this.standalone = true,
-  });
+  const SettingsView({super.key, this.standalone = true});
 
   final bool standalone;
 
@@ -25,7 +23,7 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  static const double _layoutSpacing = 8.0;
+  static const double _layoutSpacing = 14.0;
   static const double _wideLayoutBreakpoint = 960.0;
   static const double _navWidth = 220.0;
   static const double _topAlignmentTolerance = 12.0;
@@ -85,7 +83,7 @@ class _SettingsViewState extends State<SettingsView> {
           final settingList = _buildSettingList(keyboardInset);
 
           if (!isWide) {
-            return settingList.paddingOnly(left: 8, right: 8, top: 8);
+            return settingList.paddingOnly(left: 16, right: 16, top: 14);
           }
 
           return Row(
@@ -95,7 +93,7 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(width: _layoutSpacing),
               Expanded(child: settingList),
             ],
-          ).paddingOnly(left: 8, right: 8, top: 8);
+          ).paddingOnly(left: 16, right: 16, top: 14);
         },
       ),
     );
@@ -104,7 +102,7 @@ class _SettingsViewState extends State<SettingsView> {
     }
     return Scaffold(
       appBar: buildPlatformAppBar(context, routePath: '/settings'),
-      body: body,
+      body: GlassBackground(child: body),
     );
   }
 
@@ -241,48 +239,24 @@ class _SettingsViewState extends State<SettingsView> {
   Widget _buildPrimaryNav() {
     return SizedBox(
       width: _navWidth,
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
+      child: Glass(
+        padding: const EdgeInsets.all(9),
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: List.generate(_sections.length, (index) {
-              final isSelected = index == _selectedSectionIndex;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+            children: [
+              for (final (index, section) in _sections.indexed)
+                GlassMenuItem(
+                  icon: const [
+                    Icons.person_rounded,
+                    Icons.tune_rounded,
+                    Icons.settings_rounded,
+                  ][index],
+                  label: section.navTitleBuilder(),
+                  selected: index == (_selectedSectionIndex ?? 0),
                   onTap: () => _scrollToSection(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: isSelected
-                          ? Theme.of(context)
-                              .colorScheme
-                              .secondaryContainer
-                              .withValues(alpha: 0.38)
-                          : Colors.transparent,
-                    ),
-                    child: Text(
-                      _sections[index].navTitleBuilder(),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight:
-                                isSelected ? FontWeight.w600 : FontWeight.w400,
-                          ),
-                    ),
-                  ),
                 ),
-              );
-            }),
+            ],
           ),
         ),
       ),

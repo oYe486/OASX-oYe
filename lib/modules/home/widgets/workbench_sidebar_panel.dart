@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/models/home_workbench_layout.dart';
@@ -23,7 +24,9 @@ class WorkbenchSidebarPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Glass(
+      flat: true,
+      solid: true,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Obx(() {

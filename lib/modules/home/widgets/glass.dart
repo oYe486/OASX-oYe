@@ -17,15 +17,7 @@ class GlassBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = night(context);
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: indigo,
-          brightness: Theme.of(context).brightness,
-        ).copyWith(
-          primary: accent(context),
-          onSurface: dark ? const Color(0xfff0f4ff) : ink,
-          surface: dark ? const Color(0xff212c49) : const Color(0xfff7faff),
-        );
+    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -52,41 +44,15 @@ class GlassBackground extends StatelessWidget {
             ],
           ),
         ),
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: scheme,
-            textTheme: Theme.of(
-              context,
-            ).textTheme.apply(fontFamily: 'Microsoft YaHei'),
-            cardTheme: const CardThemeData(
-              color: Colors.transparent,
-              elevation: 0,
-              margin: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontFamily: 'Microsoft YaHei',
+              fontSize: 13,
             ),
-            inputDecorationTheme: InputDecorationTheme(
-              isDense: true,
-              filled: true,
-              fillColor: scheme.surface.withValues(alpha: .52),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: DefaultTextStyle(
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontFamily: 'Microsoft YaHei',
-                fontSize: 13,
-              ),
-              child: child,
-            ),
+            child: child,
           ),
         ),
       ),
@@ -470,6 +436,15 @@ class _SplitState extends State<DeskSplit> {
 
 IconData taskIcon(String name) {
   final t = name;
+  if (t.contains('设备')) return Icons.devices_rounded;
+  if (t.contains('截图')) return Icons.center_focus_strong_rounded;
+  if (t.contains('调度')) return Icons.schedule_rounded;
+  if (t.contains('通知')) return Icons.notifications_rounded;
+  if (t.contains('装饰')) return Icons.palette_rounded;
+  if (t.contains('探索')) return Icons.explore_rounded;
+  if (t.contains('商店')) return Icons.storefront_rounded;
+  if (t.contains('结界')) return Icons.hexagon_rounded;
+  if (t.contains('斗技')) return Icons.emoji_events_rounded;
   if (t.contains('御魂') || t.contains('大蛇')) return Icons.bolt_rounded;
   if (t.contains('战') || t.contains('突破')) return Icons.shield_rounded;
   if (t.contains('猫') || t.contains('宠物')) return Icons.pets_rounded;
@@ -480,3 +455,157 @@ IconData taskIcon(String name) {
   if (t.contains('闲')) return Icons.grid_view_rounded;
   return Icons.redeem_rounded;
 }
+
+/// Shared second-level navigation for task and system settings.
+class GlassMenuItem extends StatelessWidget {
+  const GlassMenuItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.count,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  final int? count;
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected
+        ? Theme.of(context).colorScheme.onSurface
+        : muted(context);
+    final radius = BorderRadius.circular(15);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: selected
+                ? (night(context)
+                      ? const Color(0xff45567b)
+                      : const Color(0xd9ffffff))
+                : Colors.transparent,
+            borderRadius: radius,
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x182d4075),
+                      blurRadius: 9,
+                      offset: Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: selected ? ink : fg.withValues(alpha: .08),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 16,
+                        color: selected ? Colors.white : fg,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    if (count != null)
+                      Container(
+                        alignment: Alignment.center,
+                        constraints: const BoxConstraints(minWidth: 23),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: (selected ? accent(context) : fg).withValues(
+                            alpha: .09,
+                          ),
+                        ),
+                        child: Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: selected ? accent(context) : fg,
+                          ),
+                        ),
+                      )
+                    else if (selected)
+                      Icon(Icons.chevron_right_rounded, size: 16, color: fg),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+PopupMenuItem<T> glassAction<T>(
+  T value,
+  String label,
+  IconData icon, {
+  bool selected = false,
+}) => PopupMenuItem<T>(
+  value: value,
+  height: 41,
+  child: Builder(
+    builder: (c) => Semantics(
+      selected: selected,
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: selected ? accent(c) : muted(c)),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                color: selected ? accent(c) : Theme.of(c).colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (selected) Icon(Icons.check_rounded, size: 17, color: accent(c)),
+        ],
+      ),
+    ),
+  ),
+);

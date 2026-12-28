@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/home/controllers/dashboard_controller.dart';
 import 'package:oasx/modules/home/models/config_model.dart';
@@ -45,14 +46,16 @@ class ConfigCollectionTile extends StatelessWidget {
               (showLinkCheckbox ? 64 : 0);
           final isCompact = constraints.maxWidth < compactThreshold;
           final rowColor = isActive
-              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.24)
-              : theme.cardColor;
+              ? theme.colorScheme.primary.withValues(alpha: .13)
+              : theme.colorScheme.surface.withValues(alpha: .53);
           final accentColor = _accentColor(
             context,
             controller.scriptCollectionStateFor(script),
           );
           return Material(
             color: rowColor,
+            borderRadius: BorderRadius.circular(15),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: isDragCopyLoading ? null : onTap,
               child: Padding(
@@ -301,9 +304,9 @@ class _ActionMenuButton extends StatelessWidget {
           onDelete();
         },
         itemBuilder: (context) => [
-          PopupMenuItem(value: 'rename', child: Text(I18n.rename.tr)),
-          PopupMenuItem(value: 'export', child: Text(I18n.configExport.tr)),
-          PopupMenuItem(value: 'delete', child: Text(I18n.delete.tr)),
+          glassAction('rename', I18n.rename.tr, Icons.edit_outlined),
+          glassAction('export', I18n.configExport.tr, Icons.ios_share_rounded),
+          glassAction('delete', I18n.delete.tr, Icons.delete_outline_rounded),
         ],
       ),
     );

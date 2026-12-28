@@ -23,9 +23,7 @@ class TimeDeltaPickerState extends DateTimePickerBaseState {
           ];
     Pickers.showMultiPicker(
       context,
-      pickerStyle: Theme.of(context).brightness == Brightness.light
-          ? DefaultPickerStyle()
-          : DefaultPickerStyle.dark(),
+      pickerStyle: pickerTheme(context),
       data: choices,
       selectData: selected,
       onConfirm: onConfirm,

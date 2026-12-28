@@ -67,29 +67,73 @@ class DateTimePickerBaseState extends State<DateTimePickerBase> {
 
   @override
   Widget build(BuildContext context) {
-    final hoverStyle =
-        widget.hoverStyle ??
-        TextStyle(color: Theme.of(context).primaryColor, fontSize: 16);
-    final notHoverStyle = widget.notHoverStyle ?? const TextStyle(fontSize: 16);
-    final baseHeight = (hoverStyle.fontSize ?? 16) * 1.2;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHover = true),
-      onExit: (_) => setState(() => _isHover = false),
-      child:
-          Text(
+    final c = Theme.of(context).colorScheme;
+    return InkWell(
+      onHover: (v) => setState(() => _isHover = v),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => showPicker(context, widget.value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.displayText == null) ...[
+              Icon(Icons.schedule_rounded, size: 16, color: c.primary),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+              child: Text(
                 widget.displayText ?? widget.value,
-                style: _isHover ? hoverStyle : notHoverStyle,
-              )
-              .scale(
-                all: _isHover ? 1.1 : 1.0,
-                alignment: Alignment.centerLeft,
-                animate: true,
-              )
-              .animate(const Duration(milliseconds: 120), Curves.easeOut)
-              .constrained(minHeight: baseHeight)
-              .gestures(onTap: () => showPicker(context, widget.value)),
+                style:
+                    (_isHover ? widget.hoverStyle : widget.notHoverStyle) ??
+                    TextStyle(
+                      color: _isHover ? c.primary : c.onSurface,
+                      fontSize: 13,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+              ),
+            ),
+            if (widget.displayText == null) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.expand_more_rounded,
+                size: 16,
+                color: c.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
+  }
+
+  DefaultPickerStyle pickerTheme(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final locale = MaterialLocalizations.of(context);
+    Widget action(String label, bool primary) => Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+      decoration: BoxDecoration(
+        color: primary ? c.primary : c.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14,
+          color: primary ? c.onPrimary : c.onSurface,
+        ),
+      ),
+    );
+    return DefaultPickerStyle()
+      ..headDecoration = BoxDecoration(
+        color: c.surfaceContainerHighest,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      )
+      ..backgroundColor = c.surface
+      ..textColor = c.onSurface
+      ..commitButton = action(locale.okButtonLabel, true)
+      ..cancelButton = action(locale.cancelButtonLabel, false);
   }
 
   void showPicker(context, dynamic value) {
@@ -99,9 +143,7 @@ class DateTimePickerBaseState extends State<DateTimePickerBase> {
     Pickers.showDatePicker(
       context,
       mode: DateMode.YMDHMS,
-      pickerStyle: Theme.of(context).brightness == Brightness.light
-          ? DefaultPickerStyle()
-          : DefaultPickerStyle.dark(),
+      pickerStyle: pickerTheme(context),
       suffix: Suffix(
         years: I18n.year.tr,
         month: I18n.month.tr,

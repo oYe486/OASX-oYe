@@ -24,7 +24,6 @@ class ArgumentView extends StatefulWidget {
 
 class _ArgumentViewState extends State<ArgumentView> {
   Timer? timer;
-  bool landscape = true;
   late final TextEditingController _textController;
   late final FocusNode _focusNode;
 
@@ -62,91 +61,107 @@ class _ArgumentViewState extends State<ArgumentView> {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      landscape = MediaQuery.of(context).orientation == Orientation.landscape;
       _syncTextController();
-      final title = _title();
+      final c = Theme.of(context).colorScheme;
+      final group = widget.getGroupName();
+      final copy = _argumentCopy(_argsController, group, model);
+      final dirty = _argsController.isFieldDirty(group, model.title);
       final form = _buildFormSection();
-      if (landscape && model.type != 'meta_demon_bosses') {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth <
-                MediaQuery.textScalerOf(context).scale(420)) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [title, form],
-              ).padding(bottom: 8);
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: title),
-                const SizedBox(width: 12),
-                Expanded(child: form),
-              ],
-            ).padding(bottom: 8);
-          },
-        );
-      }
-      return Column(
+      final label = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [title, form],
-      ).padding(bottom: 8);
-    });
-  }
-
-  Widget _title() {
-    final group = model.source?.$2;
-    var label = SettingsLayout.labels[(group, model.title)] ?? model.title;
-    var description = switch ((group, model.title)) {
-      ('team_flow', 'enable') || ('error', 'error_repeated') => null,
-      ('emergency', 'friend_invitation') => 'settings_invitation_help',
-      _ => model.description,
-    };
-    if (widget.getGroupName() == ArgsController.schedulerGroup) {
-      if (model.title == 'enable') {
-        label = 'scheduler_enable';
-        description = 'scheduler_enable_help';
-      } else if (_argsController.timingRule != null) {
-        final rule = _argsController.timingRule!.value;
-        if (model.title == 'server_update' && rule == '按间隔执行，跨日定时') {
-          label = 'cross_day_time';
-        }
-        description = switch (model.title) {
-          'timing_rule' =>
-            model.ruleHint?.isNotEmpty == true
-                ? model.ruleHint
-                : model.description,
-          'next_run' =>
-            _argsController.isFieldDirty('scheduler', 'next_run')
-                ? 'schedule_single_help'
-                : model.planReason?.isNotEmpty == true
-                ? model.planReason
-                : 'next_run_help',
-          'server_update' when description == 'weekly_override_time_help' =>
-            description,
-          'server_update' when rule == '按间隔执行，跨日定时' => 'cross_day_time_help',
-          'server_update' when rule == '按天定时执行' => 'server_update_help',
-          _ => description,
-        };
-      }
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(
-          widget.getGroupName() == 'lineup_config'
-              ? (MetaDemonBossesEditor.fieldLabels[model.title] ??
-                    model.title.tr)
-              : label.tr,
-          style: Theme.of(context).textTheme.bodyMedium,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dirty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(Icons.circle, size: 6, color: c.primary),
+                ),
+              Flexible(
+                child: SelectableText(
+                  copy.label,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: c.onSurface,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              if (copy.help.isNotEmpty)
+                Semantics(
+                  label: '查看${copy.label}的说明',
+                  child: IconButton(
+                    key: ValueKey('argument-help-$group-${model.title}'),
+                    icon: Icon(
+                      Icons.help_outline_rounded,
+                      size: 15,
+                      color: c.onSurfaceVariant.withValues(alpha: .72),
+                    ),
+                    style: IconButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size.square(26),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () =>
+                        _ArgumentHelp.open(context, copy.label, copy.help),
+                  ),
+                ),
+            ],
+          ),
+          if (copy.live)
+            Text(
+              copy.help,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
+            ),
+        ],
+      );
+      return _ArgumentHelp(
+        help: copy.help,
+        child: Material(
+          type: MaterialType.transparency,
+          child: _ArgumentSurface(
+            dirty: dirty,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final wide =
+                    box.maxWidth >=
+                        MediaQuery.textScalerOf(context).scale(398) &&
+                    model.type != 'meta_demon_bosses' &&
+                    model.type != 'multi_line' &&
+                    !WantedCooperationSelection.supports(group, model);
+                if (!wide) {
+                  if (model.type == 'boolean') {
+                    return Row(
+                      children: [
+                        Expanded(child: label),
+                        form,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [label, const SizedBox(height: 5), form],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 5, child: label),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 6, child: form),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
-        if (description != null && description.isNotEmpty)
-          SelectableText(
-            description.tr,
-            style: Theme.of(context).textTheme.bodySmall,
-          ).padding(top: 4),
-      ],
-    );
+      );
+    });
   }
 
   Widget _buildFormSection() {
@@ -179,7 +194,7 @@ class _ArgumentViewState extends State<ArgumentView> {
       'boolean' => Checkbox(
         value: model.value,
         onChanged: isLocked ? null : onCheckboxChanged,
-      ).alignment(Alignment.centerLeft),
+      ).alignment(Alignment.centerRight),
       'string' => _buildTextField(errorText: errorText, enabled: !isLocked),
       'multi_line' => _buildTextField(
         errorText: errorText,
@@ -204,6 +219,8 @@ class _ArgumentViewState extends State<ArgumentView> {
         initialValue: model.value.toString(),
         isExpanded: true,
         menuMaxHeight: Get.height * 0.5,
+        borderRadius: BorderRadius.circular(16),
+        dropdownColor: Theme.of(context).colorScheme.surface,
         decoration: InputDecoration(errorText: errorText),
         items: model.enumEnum!
             .map<DropdownMenuItem<String>>(
@@ -211,7 +228,7 @@ class _ArgumentViewState extends State<ArgumentView> {
                 value: e.toString(),
                 child: Text(
                   e.toString().tr,
-                  style: Theme.of(context).textTheme.bodyLarge,
+                  style: Theme.of(context).textTheme.bodyMedium,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -226,7 +243,7 @@ class _ArgumentViewState extends State<ArgumentView> {
                   e.toString().tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyLarge,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
             )
@@ -302,6 +319,7 @@ class _ArgumentViewState extends State<ArgumentView> {
     final isSingleLine = maxLines == 1;
     return TextFormField(
       controller: _textController,
+      style: Theme.of(context).textTheme.bodyMedium,
       focusNode: _focusNode,
       enabled: enabled,
       maxLines: maxLines,
@@ -333,7 +351,36 @@ class _ArgumentViewState extends State<ArgumentView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            picker,
+            if (model.type == 'time' ||
+                model.type == 'time_delta' ||
+                model.type == 'date_time')
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surface.withValues(alpha: .8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      model.type == 'date_time'
+                          ? Icons.calendar_today_rounded
+                          : Icons.schedule_rounded,
+                      size: 15,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(child: picker),
+                  ],
+                ),
+              )
+            else
+              picker,
             if (errorText != null && errorText.isNotEmpty)
               Text(
                 errorText,

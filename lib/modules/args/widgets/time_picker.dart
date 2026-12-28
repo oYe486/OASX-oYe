@@ -13,9 +13,7 @@ class TimePickerState extends DateTimePickerBaseState {
   void showPicker(context, dynamic value) {
     Pickers.showMultiPicker(
       context,
-      pickerStyle: Theme.of(context).brightness == Brightness.light
-          ? DefaultPickerStyle()
-          : DefaultPickerStyle.dark(),
+      pickerStyle: pickerTheme(context),
       data: dateTime,
       selectData: prePrecess(value),
       onConfirm: onConfirm,

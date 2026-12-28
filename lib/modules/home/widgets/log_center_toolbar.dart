@@ -20,7 +20,11 @@ class LogCenterToolbar extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children: [_tabSwitch(), const SizedBox(width: 6), _trailingControls()],
+        children: [
+          _tabSwitch(context),
+          const SizedBox(width: 6),
+          _trailingControls(),
+        ],
       ),
     );
   }
@@ -89,25 +93,16 @@ class LogCenterToolbar extends StatelessWidget {
   }
 
   /// Builds the info/error tab selector.
-  Widget _tabSwitch() {
-    return Obx(
-      () => SegmentedButton<ScriptLogBrowserTab>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(
-            value: ScriptLogBrowserTab.info,
-            label: Text(I18n.homeLogInfoTab.tr),
-          ),
-          ButtonSegment(
-            value: ScriptLogBrowserTab.error,
-            label: Text(I18n.homeLogErrorTab.tr),
-          ),
-        ],
-        selected: {controller.activeTab.value},
-        onSelectionChanged: (values) => controller.selectTab(values.first),
+  Widget _tabSwitch(BuildContext context) => Obx(
+    () => segments(
+      context,
+      [I18n.homeLogInfoTab.tr, I18n.homeLogErrorTab.tr],
+      controller.activeTab.value == ScriptLogBrowserTab.info ? 0 : 1,
+      (i) => controller.selectTab(
+        i == 0 ? ScriptLogBrowserTab.info : ScriptLogBrowserTab.error,
       ),
-    );
-  }
+    ),
+  );
 
   Widget _autoScrollButton() {
     final enabled = controller.autoScroll.value;

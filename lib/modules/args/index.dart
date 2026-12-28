@@ -30,6 +30,7 @@ part 'widgets/date_time_picker.dart';
 part 'widgets/time_delta_picker.dart';
 part 'widgets/time_picker.dart';
 part 'widgets/argument_view.dart';
+part 'widgets/argument_help.dart';
 part 'widgets/argument_view_actions.dart';
 part 'widgets/schedule_preview.dart';
 part 'widgets/wanted_cooperation_selection.dart';
@@ -79,13 +80,16 @@ class Args extends StatelessWidget {
   final String query;
   bool _matches(String group, ArgumentModel item) {
     final text = query.trim().toLowerCase();
-    return text.isEmpty ||
-        [
-          group,
-          group.tr,
-          item.title,
-          item.title.tr,
-        ].any((s) => s.toLowerCase().contains(text));
+    if (text.isEmpty) return true;
+    final copy = _argumentCopy(Get.find<ArgsController>(), group, item);
+    return [
+      copy.label,
+      copy.help,
+      group,
+      group.tr,
+      item.title,
+      item.title.tr,
+    ].any((s) => s.toLowerCase().contains(text));
   }
 
   final bool groupDraggable;
@@ -120,9 +124,9 @@ class Args extends StatelessWidget {
         final content = LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              padding: const EdgeInsets.fromLTRB(0, 0, 8, 10),
               child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                constraints: BoxConstraints(minWidth: constraints.maxWidth - 8),
                 // The group wrapper regenerates internal GlobalKeys on updates,
                 // disposing focused inputs. Tiles expand independently here.
                 child: Column(
@@ -150,7 +154,7 @@ class Args extends StatelessWidget {
                                   name,
                                 ),
                                 borderRadius: const BorderRadius.all(
-                                  Radius.circular(10),
+                                  Radius.circular(18),
                                 ),
                                 title:
                                     <Widget>[
@@ -161,7 +165,20 @@ class Args extends StatelessWidget {
                                           selectedTask,
                                           name,
                                         ),
-                                      Flexible(child: Text(name.tr)),
+                                      Flexible(
+                                        child: Text(
+                                          name.tr,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                              ),
+                                        ),
+                                      ),
                                     ].toRow(
                                       mainAxisAlignment:
                                           MainAxisAlignment.start,
@@ -210,7 +227,7 @@ class Args extends StatelessWidget {
     final controller = Get.find<ArgsController>();
     final setArgument = setArgumentOverride ?? controller.setArgument;
     final groupsModel = controller.groupsData.value[groupName]!;
-    final result = <Widget>[const Divider()];
+    final result = <Widget>[const SizedBox(height: 2)];
     final scheduler =
         groupName == ArgsController.schedulerGroup &&
         controller.timingRule != null;
@@ -280,9 +297,11 @@ class Args extends StatelessWidget {
     String selectedTask,
     String groupName,
   ) {
-    return Theme.of(
-      context,
-    ).colorScheme.secondaryContainer.withValues(alpha: 0.24);
+    final scheme = Theme.of(context).colorScheme;
+    return Color.alphaBlend(
+      scheme.primary.withValues(alpha: .045),
+      scheme.surface,
+    );
   }
 
   Widget _buildGroupDragHandle(
@@ -330,11 +349,10 @@ class ArgsDraftBar extends StatelessWidget {
       final pendingCount = dirtyCount * scopeCount;
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          border: Border(
-            top: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: .78),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
           ),
         ),
         child: Wrap(

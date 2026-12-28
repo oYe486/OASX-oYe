@@ -148,23 +148,24 @@ class _DesktopState extends State<_Desktop> {
     return PopupMenuButton<String>(
       tooltip: '切换或管理配置',
       offset: const Offset(0, 38),
+      constraints: const BoxConstraints(minWidth: 218, maxWidth: 290),
       itemBuilder: (_) => [
         for (final s in desk.orderedScripts)
-          CheckedPopupMenuItem(
-            value: '@${s.name}',
-            checked: s.name == script?.name,
-            child: Text(s.name),
+          glassAction(
+            '@${s.name}',
+            s.name,
+            Icons.folder_open_rounded,
+            selected: s.name == script?.name,
           ),
-        const PopupMenuDivider(),
-        for (final (id, label) in const [
-          ('manage', '管理配置与排序'),
-          ('new', '新建配置'),
-          ('copy', '复制当前配置'),
-          ('refresh', '刷新连接'),
-          ('server', '后端服务'),
+        if (desk.orderedScripts.isNotEmpty) const PopupMenuDivider(),
+        for (final (id, label, icon) in const [
+          ('manage', '管理配置与排序', Icons.sort_rounded),
+          ('new', '新建配置', Icons.add_circle_outline_rounded),
+          ('copy', '复制当前配置', Icons.content_copy_rounded),
+          ('refresh', '刷新连接', Icons.refresh_rounded),
+          ('server', '后端服务', Icons.dns_outlined),
         ])
-          if (script != null || id != 'copy')
-            PopupMenuItem(value: id, child: Text(label)),
+          if (script != null || id != 'copy') glassAction(id, label, icon),
       ],
       onSelected: (id) async {
         if (id == 'manage') {
@@ -256,14 +257,12 @@ class _DesktopState extends State<_Desktop> {
                   if (id == 2) Get.find<ThemeService>().switchTheme();
                   if (id == 3) manage();
                 },
+                constraints: const BoxConstraints(minWidth: 180, maxWidth: 245),
                 itemBuilder: (_) => [
-                  for (final (i, label) in const [
-                    '重置布局',
-                    '配置联动',
-                    '切换明暗主题',
-                    '配置管理',
-                  ].indexed)
-                    PopupMenuItem(value: i, child: Text(label)),
+                  glassAction(0, '重置布局', Icons.dashboard_customize_outlined),
+                  glassAction(1, '配置联动', Icons.link_rounded),
+                  glassAction(2, '切换明暗主题', Icons.contrast_rounded),
+                  glassAction(3, '配置管理', Icons.folder_open_rounded),
                 ],
               ),
             ],
@@ -426,10 +425,15 @@ class _DesktopState extends State<_Desktop> {
   );
   Widget body(BuildContext c, ScriptModel? script, bool compact) {
     if (managing) {
-      return Glass(
-        solid: true,
-        padding: const EdgeInsets.all(8),
-        child: host._classic(c),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 10, bottom: 10),
+            child: titleText('配置管理'),
+          ),
+          Expanded(child: host._classic(c)),
+        ],
       );
     }
     final offline = desk.isStartupConnectionFailed.value;
@@ -594,8 +598,27 @@ class _DesktopState extends State<_Desktop> {
                         color: Theme.of(c).colorScheme.surface,
                         borderRadius: BorderRadius.circular(24),
                         clipBehavior: Clip.antiAlias,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: Colors.white.withValues(
+                                alpha: night(c) ? .15 : .85,
+                              ),
+                            ),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: night(c)
+                                  ? const [Color(0xff192542), Color(0xff202944)]
+                                  : const [
+                                      Color(0xffe0ebfc),
+                                      Color(0xfff6f8ff),
+                                      Color(0xfffff6ef),
+                                    ],
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                           child: _wideContent(
                             TaskParameterPanel(
                               controller: desk,

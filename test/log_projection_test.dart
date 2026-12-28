@@ -194,4 +194,78 @@ void main() {
     expect(controller.infoLogText, waits.map((line) => line.detail).join('\n'));
     expect(find.text('×2'), findsNothing);
   });
+
+  test('only identical consecutive idle schedules are grouped', () {
+    const idle = '[空闲] 下次计划 2026-12-28 08:32:20';
+    final lines = [
+      logLine(1, idle),
+      logLine(2, idle, time: '23:59:30'),
+      logLine(3, idle, level: 'WARNING'),
+      logLine(4, idle),
+      logLine(5, '[空闲] 下次计划 2026-12-28 08:35:00'),
+    ];
+    final projection = LogProjection(
+      lines,
+      LogMode.standard,
+      const LogFilter(),
+      {},
+    );
+    expect(projection.rows, hasLength(4));
+    expect(projection.rows.first.extra.single.line, lines[1]);
+    expect(projection.copyLines, lines.map((e) => e.text));
+  });
+
+  testWidgets('live log details, filter and pause follow in a narrow pane', (
+    tester,
+  ) async {
+    addTearDown(Get.reset);
+    final controller = Get.put(
+      ScriptLogBrowserController(scriptName: 'live'),
+      tag: 'live',
+      permanent: true,
+    );
+    controller.lines.addAll(waits);
+    controller.streamClient = ApiSseClient(
+      url: Uri.parse('http://127.0.0.1'),
+      onEvent: (_) {},
+      onStateChanged: (_, __) {},
+    );
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 280,
+            height: 250,
+            child: LogCenterPanel(
+              scriptName: 'live',
+              compact: true,
+              expand: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('×2'));
+    await tester.pumpAndSettle();
+    for (final line in waits) {
+      expect(find.textContaining(line.text), findsOneWidget);
+    }
+    Navigator.pop(tester.element(find.byType(LogCenterCopyDialog)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('暂停日志显示'));
+    await tester.pumpAndSettle();
+    controller.lines.add(logLine(3, '服务出错', level: 'ERROR'));
+    await tester.pumpAndSettle();
+    expect(find.text('服务出错'), findsNothing);
+    await tester.tap(find.text('已暂停 · 回到最新'));
+    await tester.pumpAndSettle();
+    expect(find.text('服务出错'), findsOneWidget);
+    await tester.tap(find.byTooltip('过滤日志'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('错误').last);
+    await tester.pumpAndSettle();
+    expect(find.text('×2'), findsNothing);
+    expect(find.text('服务出错'), findsOneWidget);
+  });
 }

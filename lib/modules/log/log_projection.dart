@@ -69,7 +69,7 @@ class LogRow {
 
 class LogProjection {
   static final _entry = RegExp(
-    r'^(?:(\d\d-\d\d) )?(\d\d:\d\d:\d\d)(?:\.\d+)?\s*\|\s*(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s*\|\s*(.*)$',
+    r'^(?:((?:\d{4}-)?\d\d-\d\d) )?(\d\d:\d\d:\d\d)(?:\.\d+)?\s*\|\s*(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s*\|\s*(.*)$',
   );
   static final _action = RegExp(
     r'^\[(?:点击|长按|滑动|拖动|点击耗时)\]|^\[[\d.]+s\] (?:Click|Swipe|Drag) ',
@@ -173,7 +173,8 @@ class LogProjection {
         label = line.detail;
       } else if (mode != LogMode.diagnostic && entry != null) {
         final sameDay =
-            line.fileName.startsWith(date) && entry[1] == date.substring(5);
+            line.fileName.startsWith(date) &&
+            (entry[1] == date || entry[1] == date.substring(5));
         final prefix = sameDay || entry[1] == null ? '' : '${entry[1]} ';
         final raw = _shortAction.firstMatch(body);
         final message = raw == null
@@ -193,11 +194,11 @@ class LogProjection {
           entry != null &&
           level == 'INFO' &&
           !outcome &&
-          _wait.hasMatch(body) &&
+          (_wait.hasMatch(body) || body.startsWith('[空闲] 下次计划 ')) &&
           !action &&
           !_submit.hasMatch(body);
       final group = canFold
-          ? '${line.fileName}|${line.task}|$level|$body'
+          ? '${line.fileName}|${entry[1]}|${line.task}|$level|$body'
           : null;
       final row = LogRow(line, label);
       if (group != null && group == previous && last != null) {

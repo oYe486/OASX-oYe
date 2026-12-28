@@ -1,3 +1,4 @@
+import 'package:oasx/config/theme.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -212,6 +213,8 @@ void main() {
 
       await tester.pumpWidget(
         GetMaterialApp(
+          theme: lightTheme,
+          darkTheme: darkTheme,
           home: Scaffold(
             body: RepaintBoundary(
               key: const ValueKey('snapshot'),
@@ -234,15 +237,30 @@ void main() {
       expect(find.text('Pets'), findsOneWidget);
       adapter.responses['/demo/Pets/args'] = {
         'pets_config': [
-          {'name': 'pets_courtyard_affairs', 'type': 'boolean', 'value': true},
+          {
+            'name': 'pets_courtyard_affairs',
+            'description': '执行前检查庭院状态',
+            'type': 'boolean',
+            'value': true,
+          },
         ],
       };
       await snapshot(tester, 'catalog');
+      await tester.tap(find.byTooltip('切换或管理配置'));
+      await tester.pumpAndSettle();
+      expect(find.text('管理配置与排序'), findsOneWidget);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pets'));
       await waitFor(find.byTooltip('搜索参数'));
       await waitFor(find.text('pets_config'));
+      await tester.pumpAndSettle();
+      await snapshot(tester, 'editor');
       await tester.tap(find.byTooltip('搜索参数'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '庭院状态');
+      await tester.pumpAndSettle();
+      expect(find.text('pets_courtyard_affairs'), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'does_not_exist');
       await tester.pumpAndSettle();
       expect(find.text('没有匹配的参数'), findsOneWidget);

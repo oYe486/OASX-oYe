@@ -1,7 +1,12 @@
 part of 'log_center_panel.dart';
 
 class _LiveLog extends StatefulWidget {
-  const _LiveLog({required this.controller, required this.expand, this.lookup});
+  const _LiveLog({
+    super.key,
+    required this.controller,
+    required this.expand,
+    this.lookup,
+  });
   final ScriptLogBrowserController controller;
   final VoidCallback expand;
   final VoidCallback? Function(String)? lookup;
@@ -16,7 +21,7 @@ class _LiveLogState extends State<_LiveLog> {
   LogTopic topic = LogTopic.all;
   List<ScriptLogLine>? frozen;
   static final entry = RegExp(
-    r'^(?:(?:\d\d-)?\d\d-\d\d )?(\d\d:\d\d:\d\d)(?:\.\d+)?\s*\|\s*(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s*\|\s*(.*)$',
+    r'^(?:(?:\d{4}-)?\d\d-\d\d )?(\d\d:\d\d:\d\d)(?:\.\d+)?\s*\|\s*(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s*\|\s*(.*)$',
   );
   @override
   void dispose() {
@@ -31,73 +36,163 @@ class _LiveLogState extends State<_LiveLog> {
     if (frozen == null && scroll.hasClients) scroll.jumpTo(0);
   }
 
+  static final tag = RegExp(
+    r'^\[(空闲|任务|调度|计划|点击|导航|战斗|识别|等待|滑动|路径|组队|启动|手动|恢复)\]\s*',
+  );
+
   Widget line(BuildContext c, LogRow row) {
-    final raw = row.line.text;
+    final last = row.extra.isEmpty ? row : row.extra.last;
+    final raw = last.line.text;
     final fields = entry.firstMatch(raw);
-    final time = fields?[1] ?? row.line.continuedTime;
+    final time = fields?[1] ?? last.line.continuedTime;
     final body = fields?[3] ?? raw;
-    final (kind, color) = switch (fields?[2] ?? row.line.continuedLevel) {
-      'WARNING' => ('警告', Colors.deepOrange),
-      'ERROR' || 'CRITICAL' => ('错误', Colors.redAccent),
+    final prefix = tag.firstMatch(body);
+    final level = fields?[2] ?? last.line.continuedLevel;
+    final dark = night(c);
+    final (kind, color) = switch (level) {
+      'WARNING' => (
+        '警告',
+        dark ? const Color(0xffffca89) : const Color(0xff98470b),
+      ),
+      'CRITICAL' || 'ERROR' => ('错误', Theme.of(c).colorScheme.error),
       'DEBUG' => ('调试', muted(c)),
+      _ when prefix != null => (
+        prefix[1]!,
+        prefix[1] == '空闲' ? muted(c) : accent(c),
+      ),
       _ when body.contains('Click ') => ('点击', accent(c)),
-      _ when body.contains('完成') => ('完成', mint),
-      _ when body.contains('识别') => ('识别', Colors.deepPurpleAccent),
+      _ when body.contains('完成') => (
+        '完成',
+        dark ? const Color(0xff85ead0) : const Color(0xff086d56),
+      ),
       _ => ('信息', muted(c)),
     };
+    final alert = kind == '警告' || kind == '错误';
+    final message =
+        prefix != null && kind == prefix[1] && prefix.end < body.length
+        ? body.substring(prefix.end)
+        : body;
     final replay = widget.lookup?.call(raw);
-    return InkWell(
-      onTap:
-          replay ??
-          () => showDialog<void>(
-            context: c,
-            builder: (ctx) => AlertDialog(
-              title: Text('$time  $kind'),
-              content: SingleChildScrollView(
-                child: SelectableText(
-                  [raw, row.line.detail].where((s) => s.isNotEmpty).join('\n'),
+    void details() => showLogCenterCopyDialog(
+      c,
+      text: [
+        for (final r in [row, ...row.extra]) ...[
+          r.line.text,
+          if (r.line.detail.isNotEmpty && r.line.detail != r.line.text)
+            r.line.detail,
+        ],
+      ].join('\n'),
+      onCopy: widget.controller.copyText,
+    );
+    final keyword = query.trim();
+    final spans = <TextSpan>[];
+    var offset = 0;
+    if (keyword.isNotEmpty) {
+      for (final match in RegExp(
+        RegExp.escape(keyword),
+        caseSensitive: false,
+      ).allMatches(message)) {
+        if (match.start > offset) {
+          spans.add(TextSpan(text: message.substring(offset, match.start)));
+        }
+        spans.add(
+          TextSpan(
+            text: match[0],
+            style: TextStyle(
+              color: accent(c),
+              backgroundColor: accent(c).withValues(alpha: .14),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+        offset = match.end;
+      }
+    }
+    if (offset < message.length) {
+      spans.add(TextSpan(text: message.substring(offset)));
+    }
+    final text = Text.rich(
+      TextSpan(children: spans),
+      maxLines: alert ? null : 3,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.45,
+        color: alert ? color : Theme.of(c).colorScheme.onSurface,
+      ),
+    );
+    final meta = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (time.isNotEmpty)
+          Text(
+            time,
+            style: TextStyle(
+              fontFamily: 'Consolas',
+              fontSize: 12,
+              color: muted(c),
+            ),
+          ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Text(
+            kind,
+            style: TextStyle(
+              fontSize: 11,
+              color: color,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        if (row.extra.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Tooltip(
+              message: '查看全部时间记录',
+              child: Text(
+                '×${row.extra.length + 1}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: accent(c),
                 ),
               ),
             ),
           ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (time.isNotEmpty)
-              SizedBox(
-                width: 68,
-                child: Text(
-                  time,
-                  style: TextStyle(
-                    fontFamily: 'Consolas',
-                    fontSize: 12,
-                    color: muted(c),
-                    height: 1.5,
+        if (replay != null)
+          GIcon(Icons.photo_camera_outlined, '查看对应画面', replay, size: 24),
+      ],
+    );
+    return Material(
+      color: alert ? color.withValues(alpha: .085) : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: replay ?? details,
+        onLongPress: details,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+          child: LayoutBuilder(
+            builder: (c, b) =>
+                b.maxWidth < MediaQuery.textScalerOf(c).scale(375)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [meta, const SizedBox(height: 3), text],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      meta,
+                      const SizedBox(width: 10),
+                      Expanded(child: text),
+                    ],
                   ),
-                ),
-              ),
-            SizedBox(
-              width: 35,
-              child: Text(
-                kind,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            Flexible(
-              child: Text(
-                body,
-                style: const TextStyle(fontSize: 12, height: 1.5),
-              ),
-            ),
-            if (replay != null)
-              Icon(Icons.photo_camera_outlined, size: 16, color: accent(c)),
-          ],
+          ),
         ),
       ),
     );
@@ -152,11 +247,24 @@ class _LiveLogState extends State<_LiveLog> {
                 ),
               PopupMenuButton<LogTopic>(
                 tooltip: '过滤日志',
-                initialValue: topic,
+                constraints: const BoxConstraints(minWidth: 145, maxWidth: 180),
                 onSelected: (v) => setState(() => topic = v),
                 itemBuilder: (_) => [
                   for (final v in LogTopic.values)
-                    PopupMenuItem(value: v, child: Text(v.label)),
+                    glassAction(
+                      v,
+                      v.label,
+                      const [
+                        Icons.list_rounded,
+                        Icons.task_alt_rounded,
+                        Icons.shield_outlined,
+                        Icons.route_rounded,
+                        Icons.ads_click_rounded,
+                        Icons.warning_amber_rounded,
+                        Icons.error_outline_rounded,
+                      ][v.index],
+                      selected: v == topic,
+                    ),
                 ],
                 child: Glass(
                   radius: 22,
@@ -189,7 +297,29 @@ class _LiveLogState extends State<_LiveLog> {
               GIcon(Icons.fullscreen_rounded, '打开日志中心', widget.expand),
             ],
           ),
-          const SizedBox(height: 5),
+          const Divider(height: 9),
+          if (frozen != null)
+            InkWell(
+              onTap: pause,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.arrow_downward_rounded,
+                      size: 14,
+                      color: accent(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '已暂停 · 回到最新',
+                      style: TextStyle(fontSize: 12, color: accent(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: Obx(() {
               final error = controller.infoError.value;
@@ -197,7 +327,7 @@ class _LiveLogState extends State<_LiveLog> {
               final rows = LogProjection(
                 lines,
                 LogMode.standard,
-                LogFilter(query: query, topic: topic, fold: false),
+                LogFilter(query: query, topic: topic),
                 <String>{},
               ).rows;
               if (rows.isEmpty) {
@@ -216,11 +346,16 @@ class _LiveLogState extends State<_LiveLog> {
               return NotificationListener<ScrollNotification>(
                 onNotification: (n) {
                   if (n is ScrollUpdateNotification &&
-                      n.dragDetails != null &&
+                      n.depth == 0 &&
                       n.metrics.pixels > 10 &&
                       frozen == null) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && frozen == null) pause();
+                      if (mounted &&
+                          frozen == null &&
+                          scroll.hasClients &&
+                          scroll.offset > 10) {
+                        pause();
+                      }
                     });
                   }
                   return false;

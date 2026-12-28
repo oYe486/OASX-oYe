@@ -20,6 +20,26 @@ class _CatalogState extends State<_Catalog> {
   late Future<Map<String, List<String>>> menu;
   String? group;
   String query = '';
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  IconData categoryIcon(String? id) => switch (id) {
+    null => Icons.grid_view_rounded,
+    'Config' => Icons.tune_rounded,
+    I18n.dailyTask || 'Daily' => Icons.light_mode_rounded,
+    I18n.weeklyTask => Icons.date_range_rounded,
+    I18n.soulZones => Icons.bolt_rounded,
+    I18n.activityTask => Icons.celebration_rounded,
+    I18n.guild => Icons.groups_rounded,
+    I18n.liverEmperorExclusive => Icons.local_fire_department_rounded,
+    I18n.tools || I18n.tool => Icons.handyman_rounded,
+    _ => Icons.folder_rounded,
+  };
+
   int filter = 0;
   bool list = false, batch = false;
   final selected = <String>{}, busy = <String>{};
@@ -77,7 +97,27 @@ class _CatalogState extends State<_Catalog> {
           for (final run in [true, false])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, run),
-              child: Text(run ? I18n.homeQuickRun.tr : I18n.homeQuickWait.tr),
+              child: Glass(
+                flat: true,
+                radius: 14,
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(
+                      run ? Icons.play_arrow_rounded : Icons.more_time_rounded,
+                      color: accent(ctx),
+                      size: 19,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        run ? I18n.homeQuickRun.tr : I18n.homeQuickWait.tr,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, size: 16),
+                  ],
+                ),
+              ),
             ),
         ],
       ),
@@ -213,7 +253,7 @@ class _CatalogState extends State<_Catalog> {
       final groups = {
         for (final e in snap.data!.entries)
           e.key: SettingsLayout.catalog(e.key, e.value).toSet(),
-      };
+      }..removeWhere((_, tasks) => tasks.isEmpty);
       final all = groups.values.expand((g) => g).toSet();
       return Obx(() {
         final enabled = desk.enabledTaskNamesFor(widget.script);
@@ -239,60 +279,39 @@ class _CatalogState extends State<_Catalog> {
             child: Column(
               children: [
                 TextField(
+                  controller: search,
                   onChanged: (v) =>
                       setState(() => query = v.trim().toLowerCase()),
                   style: const TextStyle(fontSize: 13),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search, size: 18),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 32),
+                    suffixIconConstraints: const BoxConstraints(minWidth: 28),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : GIcon(Icons.close_rounded, '清空搜索', () {
+                            search.clear();
+                            setState(() => query = '');
+                          }, size: 28),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 6,
+                    ),
                     hintText: '搜索任务',
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.zero,
                     children: [
                       for (final e in cats.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Material(
-                            color: e.key == group
-                                ? Theme.of(
-                                    c,
-                                  ).colorScheme.surface.withValues(alpha: .6)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(15),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(15),
-                              onTap: () => setState(() => group = e.key),
-                              child: Padding(
-                                padding: const EdgeInsets.all(11),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        e.key?.tr ?? '全部任务',
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: group == e.key
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      '${e.value.where(visible).length}',
-                                      style: TextStyle(
-                                        color: muted(c),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
+                        GlassMenuItem(
+                          icon: categoryIcon(e.key),
+                          label: e.key?.tr ?? '全部任务',
+                          count: e.value.where(visible).length,
+                          selected: e.key == group,
+                          onTap: () => setState(() => group = e.key),
                         ),
                     ],
                   ),

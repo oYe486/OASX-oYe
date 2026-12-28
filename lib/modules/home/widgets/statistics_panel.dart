@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:get/get.dart';
 import 'package:oasx/modules/home/controllers/statistics_controller.dart';
 import 'package:oasx/modules/home/models/script_statistics_models.dart';
@@ -10,7 +11,7 @@ import 'package:oasx/translation/i18n_content.dart';
 const _kStatisticsPanelHorizontalPadding = 12.0;
 const _kStatisticsPanelSectionSpacing = 12.0;
 const _kStatisticsSummarySpacing = 8.0;
-const _kStatisticsDropdownBorderRadius = 10.0;
+const _kStatisticsDropdownBorderRadius = 18.0;
 const _kStatisticsDropdownHorizontalPadding = 10.0;
 const _kStatisticsDateDropdownMinWidth = 96.0;
 const _kStatisticsDateMenuMaxVisibleItems = 4;
@@ -28,8 +29,9 @@ class ScriptStatisticsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final statistics = controller.statistics.value;
-      final availableDates =
-          controller.availableDateKeys.toList(growable: false);
+      final availableDates = controller.availableDateKeys.toList(
+        growable: false,
+      );
       if (statistics == null) {
         return _StatisticsPlaceholder(
           label: _placeholderLabel(),
@@ -122,10 +124,9 @@ class _HeaderSection extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: Theme.of(context)
-                .colorScheme
-                .outlineVariant
-                .withValues(alpha: 0.45),
+            color: Theme.of(
+              context,
+            ).colorScheme.outlineVariant.withValues(alpha: 0.45),
           ),
         ),
       ),
@@ -187,9 +188,9 @@ class _HeaderTopRow extends StatelessWidget {
           textAlign: TextAlign.end,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
@@ -255,11 +256,7 @@ class _StatusIcon extends StatelessWidget {
             color: _statusTone(context).withValues(alpha: 0.3),
           ),
         ),
-        child: Icon(
-          _statusIcon(),
-          size: 18,
-          color: _statusTone(context),
-        ),
+        child: Icon(_statusIcon(), size: 18, color: _statusTone(context)),
       ),
     );
   }
@@ -335,7 +332,9 @@ class _ChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final loading = controller.historyChartLoading.value;
-      return Card(
+      return Glass(
+        flat: true,
+        solid: true,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -479,14 +478,14 @@ class _StatisticsPopupSelector<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolvedOption =
         options.where((option) => option.value == value).firstOrNull ??
-            options.firstOrNull;
+        options.firstOrNull;
     if (resolvedOption == null) {
       return const SizedBox.shrink();
     }
     return ConstrainedBox(
       constraints: BoxConstraints(minWidth: minWidth),
       child: Material(
-        color: Colors.transparent,
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: .62),
         borderRadius: BorderRadius.circular(_kStatisticsDropdownBorderRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -547,30 +546,32 @@ class _StatisticsPopupSelector<T> extends StatelessWidget {
         maxHeight:
             _kStatisticsDateMenuMaxVisibleItems * kMinInteractiveDimension,
       ),
-      items: options.map((option) {
-        return PopupMenuItem<T>(
-          value: option.value,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  option.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+      items: options
+          .map((option) {
+            return PopupMenuItem<T>(
+              value: option.value,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      option.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (option.value == resolvedOption.value) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
+                ],
               ),
-              if (option.value == resolvedOption.value) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.check_rounded,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ],
-            ],
-          ),
-        );
-      }).toList(growable: false),
+            );
+          })
+          .toList(growable: false),
     );
     if (selectedValue != null && selectedValue != resolvedOption.value) {
       onChanged(selectedValue);

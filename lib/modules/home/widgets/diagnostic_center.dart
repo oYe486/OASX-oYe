@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'glass.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -300,9 +301,16 @@ class _DiagnosticState extends State<DiagnosticCenter> {
             defaults: const [.23, .30],
             minimum: const [190, 300, 232],
             compactIndex: current == null ? 0 : 1,
-            left: records(),
-            middle: data == null ? placeholder : scene(data),
-            right: data == null ? placeholder : report(data),
+            left: Glass(flat: true, child: records()),
+            middle: Glass(
+              flat: true,
+              child: data == null ? placeholder : scene(data),
+            ),
+            right: Glass(
+              flat: true,
+              solid: true,
+              child: data == null ? placeholder : report(data),
+            ),
           ),
         ),
       ],
@@ -388,9 +396,9 @@ class _DiagnosticState extends State<DiagnosticCenter> {
                       final d = item.diagnosis;
                       return Material(
                         color: selected
-                            ? colors.primaryContainer
+                            ? colors.primary.withValues(alpha: .13)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(15),
                         child: InkWell(
                           onTap: () => select(g, item),
                           child: Padding(
@@ -775,7 +783,7 @@ class _Picture extends StatelessWidget {
             );
           },
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(15),
             child: picture,
           ),
         );

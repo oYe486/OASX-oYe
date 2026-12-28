@@ -109,6 +109,7 @@ class _LogCenterPanelState extends State<LogCenterPanel> {
     }
     if (widget.compact) {
       return _LiveLog(
+        key: ValueKey(widget.scriptName),
         controller: controller,
         expand: widget.expand!,
         lookup: widget.lookup,

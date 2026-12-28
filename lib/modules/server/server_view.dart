@@ -1,6 +1,7 @@
 import 'package:expansion_tile_group/expansion_tile_group.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:oasx/modules/home/widgets/glass.dart';
 import 'package:get/get.dart';
 import 'package:styled_widget/styled_widget.dart';
 
@@ -18,116 +19,126 @@ class ServerView extends StatelessWidget {
     return Scaffold(
       appBar: buildPlatformAppBar(context, routePath: '/server'),
       floatingActionButton: _buildStartServerButton(),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final serverController = Get.find<ServerController>();
-          return SingleChildScrollView(
-            child: Column(
-              spacing: 6,
-              children: [
-                ExpansionTileGroup(
-                  toggleType: ToggleType.expandOnlyCurrent,
-                  children: [
-                    _buildPathSection(context),
-                  ],
-                ),
-                DeploySectionPanel(
-                  maxHeight: constraints.maxHeight - 200,
-                ),
-                LogWidget(
-                  key: ValueKey(serverController.hashCode),
-                  controller: serverController,
-                  title: I18n.setupLog.tr,
-                ).constrained(height: constraints.maxHeight - 200),
-              ],
-            ).padding(right: 10, left: 10),
-          );
-        },
+      body: GlassBackground(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final serverController = Get.find<ServerController>();
+            return SingleChildScrollView(
+              child: Column(
+                spacing: 14,
+                children: [
+                  Glass(
+                    flat: true,
+                    child: ExpansionTileGroup(
+                      toggleType: ToggleType.expandOnlyCurrent,
+                      children: [_buildPathSection(context)],
+                    ),
+                  ),
+                  Glass(
+                    flat: true,
+                    child: DeploySectionPanel(
+                      maxHeight: constraints.maxHeight - 200,
+                    ),
+                  ),
+                  Glass(
+                    flat: true,
+                    child: LogWidget(
+                      key: ValueKey(serverController.hashCode),
+                      controller: serverController,
+                      title: I18n.setupLog.tr,
+                    ).constrained(height: constraints.maxHeight - 200),
+                  ),
+                ],
+              ).padding(all: 16),
+            );
+          },
+        ),
       ),
     );
   }
 
   ExpansionTileItem _buildPathSection(BuildContext context) {
-    final path = GetX<ServerController>(builder: (controller) {
-      return <Widget>[
-        Text(
-          I18n.rootPathServer.tr,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(width: 10),
-        Text(controller.rootPathServer.value),
-        TextButton(
-          onPressed: () async {
-            final selectedDirectory =
-                await FilePicker.platform.getDirectoryPath();
-            if (selectedDirectory == null) {
-              return;
-            }
-            controller.updateRootPathServer(selectedDirectory);
-          },
-          child: Text(I18n.selectRootPathServer.tr),
-        ),
-      ].toRow();
-    });
-    final pass = GetX<ServerController>(builder: (controller) {
-      return <Widget>[
-        controller.rootPathAuthenticated.value
-            ? const Icon(Icons.check_circle, color: Colors.green)
-            : const Icon(Icons.error, color: Colors.red),
-        Text(
+    final path = GetX<ServerController>(
+      builder: (controller) {
+        return <Widget>[
+          Text(
+            I18n.rootPathServer.tr,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(width: 10),
+          Text(controller.rootPathServer.value),
+          TextButton(
+            onPressed: () async {
+              final selectedDirectory = await FilePicker.platform
+                  .getDirectoryPath();
+              if (selectedDirectory == null) {
+                return;
+              }
+              controller.updateRootPathServer(selectedDirectory);
+            },
+            child: Text(I18n.selectRootPathServer.tr),
+          ),
+        ].toRow();
+      },
+    );
+    final pass = GetX<ServerController>(
+      builder: (controller) {
+        return <Widget>[
           controller.rootPathAuthenticated.value
-              ? I18n.rootPathCorrect.tr
-              : I18n.rootPathIncorrect.tr,
-        ),
-      ].toRow();
-    });
+              ? const Icon(Icons.check_circle, color: Colors.green)
+              : const Icon(Icons.error, color: Colors.red),
+          Text(
+            controller.rootPathAuthenticated.value
+                ? I18n.rootPathCorrect.tr
+                : I18n.rootPathIncorrect.tr,
+          ),
+        ].toRow();
+      },
+    );
 
     return ExpansionTileItem(
       initiallyExpanded: false,
       isHasTopBorder: false,
       isHasBottomBorder: false,
-      collapsedBackgroundColor: Theme.of(context)
-          .colorScheme
-          .secondaryContainer
-          .withValues(alpha: 0.24),
+      collapsedBackgroundColor: Theme.of(
+        context,
+      ).colorScheme.secondaryContainer.withValues(alpha: 0.24),
       borderRadius: const BorderRadius.all(Radius.circular(10)),
       title: pass,
-      children: [
-        path,
-        Text(I18n.rootPathServerHelp.tr),
-      ],
+      children: [path, Text(I18n.rootPathServerHelp.tr)],
     );
   }
 
   Widget _buildStartServerButton() {
-    return GetX<ServerController>(builder: (controller) {
-      if (!controller.rootPathAuthenticated.value) {
-        return const SizedBox(width: 100, height: 100);
-      }
-      return FloatingActionButton(
-        onPressed: () {
-          if (controller.isDeployLoading.value) {
-            return;
-          }
-          controller.run();
-        },
-        child: Obx(
-          () => AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: controller.isDeployLoading.value
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 3,
-                    ),
-                  )
-                : const Icon(Icons.auto_mode_rounded),
+    return GetX<ServerController>(
+      builder: (controller) {
+        if (!controller.rootPathAuthenticated.value) {
+          return const SizedBox(width: 100, height: 100);
+        }
+        return FloatingActionButton(
+          onPressed: () {
+            if (controller.isDeployLoading.value) {
+              return;
+            }
+            controller.run();
+          },
+          child: Obx(
+            () => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: controller.isDeployLoading.value
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
+                      ),
+                    )
+                  : const Icon(Icons.auto_mode_rounded),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
-
 }

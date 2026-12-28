@@ -42,7 +42,9 @@ class _LogTextSpanBuilder {
     if (timestampLength > 0) {
       return TextSpan(
         text: value.substring(index, index + timestampLength),
-        style: baseStyle.copyWith(color: Colors.cyan),
+        style: baseStyle.copyWith(
+          color: _tone(baseStyle, 0xff526687, 0xffb8c7e7),
+        ),
       );
     }
     for (final token in _tokens) {
@@ -174,12 +176,16 @@ class _LogTextSpanBuilder {
     _LogToken('None', _styleNone),
   ];
 
-  static TextStyle _styleCritical(TextStyle base) =>
-      base.copyWith(color: Colors.redAccent, fontWeight: FontWeight.bold);
+  static Color _tone(TextStyle base, int light, int dark) =>
+      Color((base.color?.computeLuminance() ?? 0) > .5 ? dark : light);
+  static TextStyle _styleCritical(TextStyle base) => base.copyWith(
+    color: _tone(base, 0xffad2638, 0xffff94a1),
+    fontWeight: FontWeight.bold,
+  );
   static TextStyle _styleMuted(TextStyle base) =>
-      base.copyWith(color: Colors.grey);
+      base.copyWith(color: _tone(base, 0xff526687, 0xffb8c7e7));
   static TextStyle _styleTask(TextStyle base) =>
-      base.copyWith(color: Colors.blue);
+      base.copyWith(color: _tone(base, 0xff394fa4, 0xffa9c0ff));
   static TextStyle _styleNav(TextStyle base) => base.copyWith(
     color: (base.color?.computeLuminance() ?? 1) > 0.5
         ? Colors.deepPurpleAccent.shade100
@@ -188,27 +194,27 @@ class _LogTextSpanBuilder {
 
   /// Styles the INFO token.
   static TextStyle _styleInfo(TextStyle base) {
-    return base.copyWith(color: const Color.fromARGB(255, 55, 109, 136));
+    return base.copyWith(color: _tone(base, 0xff375e88, 0xff8ed9ff));
   }
 
   /// Styles the WARNING token.
   static TextStyle _styleWarning(TextStyle base) {
-    return base.copyWith(color: Colors.orange.shade700);
+    return base.copyWith(color: _tone(base, 0xff98470b, 0xffffc486));
   }
 
   /// Styles error-level tokens.
   static TextStyle _styleError(TextStyle base) {
-    return base.copyWith(color: Colors.red);
+    return base.copyWith(color: _tone(base, 0xffad2638, 0xffff94a1));
   }
 
   /// Styles successful boolean-like tokens.
   static TextStyle _styleSuccess(TextStyle base) {
-    return base.copyWith(color: Colors.green.shade600);
+    return base.copyWith(color: _tone(base, 0xff086d56, 0xff85ead0));
   }
 
   /// Styles null-like tokens.
   static TextStyle _styleNone(TextStyle base) {
-    return base.copyWith(color: Colors.purple);
+    return base.copyWith(color: _tone(base, 0xff6d3b94, 0xffd7b3ff));
   }
 }
 
