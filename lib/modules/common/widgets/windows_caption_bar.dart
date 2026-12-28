@@ -84,7 +84,16 @@ class _WindowsCaptionBarState extends State<WindowsCaptionBar>
       child: Row(
         children: [
           if (widget.content != null)
-            Expanded(child: widget.content!)
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Cover unused row width while keeping controls on top.
+                  const DragToMoveArea(child: SizedBox.expand()),
+                  widget.content!,
+                ],
+              ),
+            )
           else
             Expanded(
               child: Padding(

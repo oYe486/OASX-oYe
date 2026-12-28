@@ -179,19 +179,23 @@ class TaskStatusRow extends StatelessWidget {
                       child: Theme(
                         data: Theme.of(context).copyWith(
                           textTheme: Theme.of(context).textTheme.copyWith(
-                            labelLarge: TextStyle(
-                              fontFamily: "Microsoft YaHei",
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                            labelMedium: TextStyle(
-                              fontFamily: "Microsoft YaHei",
-                              fontSize: 11,
-                              color: pending
-                                  ? Colors.deepOrange
-                                  : muted(context),
-                            ),
+                            labelLarge: Theme.of(context).textTheme.labelLarge!
+                                .copyWith(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                            labelMedium: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontSize: 11,
+                                  color: pending
+                                      ? Colors.deepOrange
+                                      : muted(context),
+                                ),
                           ),
                         ),
                         child: _TaskMeta(

@@ -116,7 +116,7 @@ class _LiveLogState extends State<_LiveLog> {
       maxLines: alert ? null : 3,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 13,
+        fontSize: 14,
         height: 1.45,
         color: alert ? color : Theme.of(c).colorScheme.onSurface,
       ),
@@ -128,7 +128,8 @@ class _LiveLogState extends State<_LiveLog> {
           Text(
             time,
             style: TextStyle(
-              fontFamily: 'Consolas',
+              fontFamily: 'Segoe UI',
+              fontFeatures: const [FontFeature.tabularFigures()],
               fontSize: 12,
               color: muted(c),
             ),

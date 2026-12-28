@@ -77,11 +77,10 @@ class _ArgumentHelp extends StatelessWidget {
       verticalOffset: 26,
       preferBelow: false,
       ignorePointer: true,
-      textStyle: const TextStyle(
+      textStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
         fontSize: 13,
         height: 1.55,
         color: Colors.white,
-        fontFamily: 'Microsoft YaHei',
       ),
       decoration: BoxDecoration(
         color: const Color(0xf2202941),

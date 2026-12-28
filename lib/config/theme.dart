@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:chinese_font_library/chinese_font_library.dart';
 
-const List<String> _webChineseFontFallback = <String>[
-  'PingFang SC',
-  'Hiragino Sans GB',
-  'Microsoft YaHei',
-  'Noto Sans SC',
-  'Noto Sans CJK SC',
-  'Source Han Sans SC',
-  'WenQuanYi Micro Hei',
-  'sans-serif',
-];
+const bodyFont = 'Noto Sans SC';
+const bodyFallback = ['Source Han Sans CN', 'Microsoft YaHei', 'sans-serif'];
+const headingStyle = TextStyle(
+  fontFamily: 'Noto Serif SC',
+  fontFamilyFallback: ['Source Han Serif SC', 'SimSun', ...bodyFallback],
+  fontWeight: FontWeight.w600,
+  fontVariations: [FontVariation.weight(600)],
+  letterSpacing: 0.8,
+);
 
 /// 用枚举太麻烦了
 enum ColorSeed {
@@ -75,7 +72,26 @@ ThemeData desktopTheme(Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    textTheme: _buildTextTheme(brightness).apply(fontFamily: 'Microsoft YaHei'),
+    fontFamily: bodyFont,
+    fontFamilyFallback: bodyFallback,
+    textTheme: const TextTheme(
+      headlineLarge: headingStyle,
+      headlineMedium: headingStyle,
+      headlineSmall: headingStyle,
+      titleLarge: headingStyle,
+      titleMedium: headingStyle,
+      // Set the weight axis explicitly for the Windows variable fonts.
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        letterSpacing: 0,
+        fontVariations: [FontVariation.weight(400)],
+      ),
+      bodyLarge: TextStyle(fontVariations: [FontVariation.weight(400)]),
+      bodySmall: TextStyle(fontVariations: [FontVariation.weight(400)]),
+      labelLarge: TextStyle(fontVariations: [FontVariation.weight(500)]),
+      labelMedium: TextStyle(fontVariations: [FontVariation.weight(500)]),
+      labelSmall: TextStyle(fontVariations: [FontVariation.weight(500)]),
+    ),
   );
   final rim = BorderSide(
     color: Colors.white.withValues(alpha: dark ? .15 : .88),
@@ -110,7 +126,7 @@ ThemeData desktopTheme(Brightness brightness) {
       titleTextStyle: base.textTheme.titleLarge?.copyWith(
         fontSize: 18,
         color: text,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w600,
       ),
       contentTextStyle: base.textTheme.bodyMedium?.copyWith(
         height: 1.55,
@@ -190,7 +206,7 @@ ThemeData desktopTheme(Brightness brightness) {
         color: const Color(0xf2202941),
         borderRadius: BorderRadius.circular(12),
       ),
-      textStyle: const TextStyle(
+      textStyle: base.textTheme.bodyMedium!.copyWith(
         color: Colors.white,
         fontSize: 13,
         height: 1.45,
@@ -215,42 +231,4 @@ ThemeData desktopTheme(Brightness brightness) {
       thickness: 1,
     ),
   );
-}
-
-TextTheme _buildTextTheme(Brightness brightness) {
-  const baseTheme = TextTheme(
-    bodyLarge: TextStyle(),
-    bodyMedium: TextStyle(),
-    bodySmall: TextStyle(),
-    labelLarge: TextStyle(),
-    labelMedium: TextStyle(),
-    labelSmall: TextStyle(),
-    titleLarge: TextStyle(),
-    titleMedium: TextStyle(),
-    titleSmall: TextStyle(),
-  );
-  if (kIsWeb) {
-    return _applyFontFallback(baseTheme, _webChineseFontFallback);
-  }
-  return baseTheme
-      .apply(fontFamily: 'LatoLato')
-      .useSystemChineseFont(brightness);
-}
-
-TextTheme _applyFontFallback(TextTheme textTheme, List<String> fallback) {
-  return textTheme.copyWith(
-    bodyLarge: _applyTextStyleFallback(textTheme.bodyLarge, fallback),
-    bodyMedium: _applyTextStyleFallback(textTheme.bodyMedium, fallback),
-    bodySmall: _applyTextStyleFallback(textTheme.bodySmall, fallback),
-    labelLarge: _applyTextStyleFallback(textTheme.labelLarge, fallback),
-    labelMedium: _applyTextStyleFallback(textTheme.labelMedium, fallback),
-    labelSmall: _applyTextStyleFallback(textTheme.labelSmall, fallback),
-    titleLarge: _applyTextStyleFallback(textTheme.titleLarge, fallback),
-    titleMedium: _applyTextStyleFallback(textTheme.titleMedium, fallback),
-    titleSmall: _applyTextStyleFallback(textTheme.titleSmall, fallback),
-  );
-}
-
-TextStyle? _applyTextStyleFallback(TextStyle? style, List<String> fallback) {
-  return style?.copyWith(fontFamilyFallback: fallback);
 }

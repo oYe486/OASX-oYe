@@ -258,9 +258,11 @@ class _DiagnosticState extends State<DiagnosticCenter> {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            const Text(
+            Text(
               '错误诊断',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontSize: 19),
             ),
             IconButton(
               tooltip: '刷新记录',

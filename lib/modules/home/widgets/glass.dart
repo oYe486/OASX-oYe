@@ -1,3 +1,4 @@
+import 'package:oasx/config/theme.dart' show headingStyle;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
@@ -47,11 +48,9 @@ class GlassBackground extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: DefaultTextStyle(
-            style: TextStyle(
-              color: scheme.onSurface,
-              fontFamily: 'Microsoft YaHei',
-              fontSize: 13,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: scheme.onSurface),
             child: child,
           ),
         ),
@@ -215,12 +214,7 @@ Widget titleText(String title) => Text(
   title,
   maxLines: 1,
   overflow: TextOverflow.ellipsis,
-  style: const TextStyle(
-    fontSize: 27,
-    fontFamily: 'SimSun',
-    fontWeight: FontWeight.w900,
-    letterSpacing: 1,
-  ),
+  style: headingStyle.copyWith(fontSize: 25, letterSpacing: 3, height: 1.4),
 );
 Widget dot(bool on) => Container(
   width: 8,

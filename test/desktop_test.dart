@@ -118,6 +118,11 @@ void main() {
         ('Microsoft YaHei', 'msyh.ttc'),
         ('Roboto', 'msyh.ttc'),
         ('SimSun', 'simsun.ttc'),
+        if (File('C:/Windows/Fonts/NotoSansSC-VF.ttf').existsSync())
+          ('Noto Sans SC', 'NotoSansSC-VF.ttf'),
+        if (File('C:/Windows/Fonts/NotoSerifSC-VF.ttf').existsSync())
+          ('Noto Serif SC', 'NotoSerifSC-VF.ttf'),
+        ('Segoe UI', 'segoeui.ttf'),
         ('MaterialIcons', ''),
       ]) {
         final path = file.isEmpty ? null : 'C:/Windows/Fonts/$file';
@@ -146,11 +151,14 @@ void main() {
       Get.testMode = true;
       addTearDown(Get.reset);
       Get.put<SettingsController>(_Settings());
+      var dragCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('window_manager'),
-            (_) async => false,
-          );
+          .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+            call,
+          ) async {
+            if (call.method == 'startDragging') dragCalls++;
+            return false;
+          });
       await tester.binding.setSurfaceSize(const Size(1160, 780));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       Get.put(WebSocketService());
@@ -231,6 +239,16 @@ void main() {
         ),
       );
       await waitFor(find.text('任务管理'));
+      final themeButton = tester.getCenter(find.byIcon(Icons.contrast_rounded));
+      await tester.dragFrom(
+        themeButton + const Offset(60, 0),
+        const Offset(40, 0),
+      );
+      await tester.pump();
+      expect(dragCalls, 1);
+      await tester.dragFrom(themeButton, const Offset(40, 0));
+      await tester.pump();
+      expect(dragCalls, 1);
       await waitFor(find.text('Orochi'));
       expect(find.byType(DeskSplit), findsWidgets);
       expect(find.text('Orochi'), findsWidgets);
