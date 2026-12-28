@@ -50,7 +50,8 @@ class OasxDesktop extends StatelessWidget {
       builder: (context) {
         return GetMaterialApp(
           debugShowCheckedModeBanner: false,
-          builder: DevicePreview.appBuilder,
+          builder: (context, child) =>
+              AppearanceHost(child: DevicePreview.appBuilder(context, child)),
           scrollBehavior: GlobalBehavior(),
           translations: Messages(),
           locale: localeService.currentLocale,

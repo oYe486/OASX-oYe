@@ -461,7 +461,9 @@ class _OverviewState extends State<_Overview> {
                     ? Alignment.centerRight
                     : Alignment.centerLeft,
                 decoration: BoxDecoration(
-                  color: enabled ? indigo : Colors.blueGrey.shade300,
+                  color: enabled
+                      ? Appearance.of(context).seed
+                      : Colors.blueGrey.shade300,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: const DecoratedBox(

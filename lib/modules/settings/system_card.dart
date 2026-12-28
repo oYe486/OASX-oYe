@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:styled_widget/styled_widget.dart';
 
 import 'package:oasx/config/global.dart';
+import 'appearance_dialog.dart';
 import 'package:oasx/modules/settings/controllers/settings_controller.dart';
 import 'package:oasx/modules/settings/widgets/setting_card.dart';
 import 'package:oasx/modules/settings/widgets/setting_item.dart';
@@ -32,6 +33,16 @@ class SystemSettingsCard extends StatelessWidget {
               onChanged: settings.updateEmulatorMonitor,
             );
           }),
+        ),
+        SettingItem(
+          left: const Text('外观主题'),
+          right: Obx(
+            () => TextButton.icon(
+              onPressed: () => showAppearance(context),
+              icon: const Icon(Icons.palette_outlined, size: 17),
+              label: Text(Get.find<ThemeService>().palette.label),
+            ),
+          ),
         ),
         SettingItem(
           left: Text(I18n.changeTheme.tr),

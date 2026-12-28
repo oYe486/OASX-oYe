@@ -1,16 +1,14 @@
-import 'package:oasx/config/theme.dart' show headingStyle;
+import 'package:oasx/config/theme.dart' show headingStyle, Appearance;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 
-const indigo = Color(0xff5062d5);
 const ink = Color(0xff1a2030);
 const mint = Color(0xff058865);
 bool night(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 Color muted(BuildContext c) =>
     night(c) ? const Color(0xffb9c8e7) : const Color(0xff4d5f7c);
-Color accent(BuildContext c) =>
-    night(c) ? const Color(0xffadbcff) : const Color(0xff3b4eb7);
+Color accent(BuildContext c) => Theme.of(c).colorScheme.primary;
 
 class GlassBackground extends StatelessWidget {
   const GlassBackground({super.key, required this.child});
@@ -24,14 +22,7 @@ class GlassBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xff243f66), Color(0xff182343), Color(0xff30233c)]
-              : const [
-                  Color(0xff86b3ed),
-                  Color(0xffc3d1ee),
-                  Color(0xffe3e2ed),
-                  Color(0xffffdfbb),
-                ],
+          colors: Appearance.of(context).background(dark),
         ),
       ),
       child: DecoratedBox(
@@ -40,7 +31,11 @@ class GlassBackground extends StatelessWidget {
             center: const Alignment(.83, -1),
             radius: 1.13,
             colors: [
-              dark ? const Color(0x44396db0) : const Color(0xfff8faf5),
+              dark
+                  ? Appearance.of(
+                      context,
+                    ).tint(const Color(0x44396db0), .22).withValues(alpha: .27)
+                  : const Color(0xfff8faf5),
               dark ? const Color(0x00396db0) : const Color(0x00f8faf5),
             ],
           ),
@@ -75,7 +70,9 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = night(context);
-    final c = dark ? const Color(0xff344264) : Colors.white;
+    final c = dark
+        ? Appearance.of(context).tint(const Color(0xff344264), .22)
+        : Colors.white;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -165,14 +162,22 @@ Widget capsule(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: primary
-              ? const [Color(0xff7182ed), Color(0xff495bc3)]
+              ? [
+                  Appearance.of(context).tint(const Color(0xff7182ed), .86),
+                  Appearance.of(context).tint(const Color(0xff495bc3), 1),
+                ]
               : night(context)
-              ? const [Color(0xff39496f), Color(0xff273652)]
+              ? [
+                  Appearance.of(context).tint(const Color(0xff39496f), .22),
+                  Appearance.of(context).tint(const Color(0xff273652), .22),
+                ]
               : const [Color(0xdeffffff), Color(0x95ffffff)],
         ),
         boxShadow: [
           BoxShadow(
-            color: primary ? const Color(0x534655c1) : const Color(0x17223365),
+            color: primary
+                ? Appearance.of(context).seed.withValues(alpha: .3)
+                : const Color(0x17223365),
             blurRadius: 16,
             offset: const Offset(0, 7),
           ),
@@ -409,7 +414,7 @@ class _SplitState extends State<DeskSplit> {
                         height: x ? 44 : 7,
                         decoration: BoxDecoration(
                           color: hover
-                              ? indigo
+                              ? accent(context)
                               : muted(context).withValues(alpha: .55),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: Colors.white70),
@@ -481,7 +486,9 @@ class GlassMenuItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? (night(context)
-                      ? const Color(0xff45567b)
+                      ? Appearance.of(
+                          context,
+                        ).tint(const Color(0xff45567b), .22)
                       : const Color(0xd9ffffff))
                 : Colors.transparent,
             borderRadius: radius,

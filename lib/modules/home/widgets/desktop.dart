@@ -256,11 +256,13 @@ class _DesktopState extends State<_Desktop> {
                   if (id == 1) links(script);
                   if (id == 2) Get.find<ThemeService>().switchTheme();
                   if (id == 3) manage();
+                  if (id == 4) showAppearance(c);
                 },
                 constraints: const BoxConstraints(minWidth: 180, maxWidth: 245),
                 itemBuilder: (_) => [
                   glassAction(0, '重置布局', Icons.dashboard_customize_outlined),
                   glassAction(1, '配置联动', Icons.link_rounded),
+                  glassAction(4, '外观主题', Icons.palette_outlined),
                   glassAction(2, '切换明暗主题', Icons.contrast_rounded),
                   glassAction(3, '配置管理', Icons.folder_open_rounded),
                 ],
@@ -326,6 +328,19 @@ class _DesktopState extends State<_Desktop> {
               ),
             ),
             const SizedBox(width: 10),
+            if (b.maxWidth >= 850)
+              Tooltip(
+                message: '外观主题',
+                child: capsule(
+                  c,
+                  '外观主题',
+                  Icons.palette_outlined,
+                  () => showAppearance(c),
+                  height: 34,
+                ),
+              )
+            else
+              GIcon(Icons.palette_outlined, '外观主题', () => showAppearance(c)),
             GIcon(
               Icons.contrast_rounded,
               '切换明暗主题',
@@ -610,11 +625,24 @@ class _DesktopState extends State<_Desktop> {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: night(c)
-                                  ? const [Color(0xff192542), Color(0xff202944)]
-                                  : const [
-                                      Color(0xffe0ebfc),
-                                      Color(0xfff6f8ff),
-                                      Color(0xfffff6ef),
+                                  ? [
+                                      Appearance.of(
+                                        c,
+                                      ).tint(const Color(0xff192542), .2),
+                                      Theme.of(c).colorScheme.surface,
+                                    ]
+                                  : [
+                                      Color.lerp(
+                                        Appearance.of(c).start,
+                                        Colors.white,
+                                        .74,
+                                      )!,
+                                      Theme.of(c).colorScheme.surface,
+                                      Color.lerp(
+                                        Appearance.of(c).end,
+                                        Colors.white,
+                                        .73,
+                                      )!,
                                     ],
                             ),
                           ),

@@ -1,3 +1,5 @@
+import 'package:oasx/service/theme_service.dart';
+import 'package:oasx/modules/settings/appearance_dialog.dart';
 import 'package:oasx/config/theme.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
@@ -78,7 +80,7 @@ Future<void> snapshot(WidgetTester tester, String name) async {
   if (!Platform.environment.containsKey('OASX_SCREENSHOT_TEST')) return;
   await tester.pump();
   final repaint = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(const ValueKey('snapshot')),
+    find.byKey(ValueKey(name == 'appearance' ? 'overlay' : 'snapshot')),
   );
   await tester.runAsync(() async {
     final image = await repaint.toImage();
@@ -150,6 +152,7 @@ void main() {
     (tester) async {
       Get.testMode = true;
       addTearDown(Get.reset);
+      Get.put(ThemeService());
       Get.put<SettingsController>(_Settings());
       var dragCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -221,6 +224,10 @@ void main() {
 
       await tester.pumpWidget(
         GetMaterialApp(
+          builder: (_, child) => RepaintBoundary(
+            key: const ValueKey("overlay"),
+            child: AppearanceHost(child: child!),
+          ),
           theme: lightTheme,
           darkTheme: darkTheme,
           home: Scaffold(
@@ -279,6 +286,27 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '庭院状态');
       await tester.pumpAndSettle();
       expect(find.text('pets_courtyard_affairs'), findsOneWidget);
+      await tester.tap(find.byTooltip('外观主题'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('青竹'));
+      await tester.pumpAndSettle();
+      await snapshot(tester, 'appearance');
+      await tester.tap(find.widgetWithText(ChoiceChip, '深色'));
+      await tester.pumpAndSettle();
+      final dialog = tester.element(find.byType(AppearanceDialog));
+      expect(Appearance.of(dialog).id, 'jade');
+      expect(Theme.of(dialog).brightness, Brightness.dark);
+      await tester.tap(find.byTooltip('关闭').last);
+      await tester.pumpAndSettle();
+      expect(find.text('庭院状态'), findsOneWidget);
+      expect(find.text('pets_courtyard_affairs'), findsOneWidget);
+      await snapshot(tester, 'editor-jade');
+      await tester.tap(find.byTooltip('外观主题'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('恢复默认'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('关闭').last);
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'does_not_exist');
       await tester.pumpAndSettle();
       expect(find.text('没有匹配的参数'), findsOneWidget);
@@ -375,6 +403,54 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'appearance restores legacy darkness and saved palette, tracks system',
+    (tester) async {
+      addTearDown(Get.reset);
+      final storage = GetStorage();
+      storage.remove(ThemeService.preferenceKey);
+      storage.write(StorageKey.dark.name, true);
+      final first = Get.put(ThemeService());
+      expect(first.isDarkMode, isTrue);
+      expect(first.palette, Appearance.classic);
+      first.choose(appearance: Appearance.options.last, mode: ThemeMode.system);
+      await Get.delete<ThemeService>(force: true);
+      final restored = Get.put(ThemeService());
+      expect(restored.palette.id, 'slate');
+      expect(restored.themeMode, ThemeMode.system);
+      final dispatcher = tester.platformDispatcher;
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+      dispatcher.platformBrightnessTestValue = Brightness.dark;
+      expect(restored.isDarkMode, isTrue);
+      dispatcher.platformBrightnessTestValue = Brightness.light;
+      expect(restored.isDarkMode, isFalse);
+      restored.switchTheme();
+      expect(restored.themeMode, ThemeMode.dark);
+      await tester.binding.setSurfaceSize(const Size(260, 420));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        GetMaterialApp(
+          builder: (_, child) => AppearanceHost(child: child!),
+          home: const Scaffold(body: AppearanceDialog()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final palette in Appearance.options) {
+        restored.choose(appearance: palette);
+        await tester.pumpAndSettle();
+        expect(
+          Appearance.of(tester.element(find.byType(AppearanceDialog))),
+          palette,
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+      storage.remove(ThemeService.preferenceKey);
+      storage.remove(StorageKey.dark.name);
+      await tester.pumpAndSettle();
     },
   );
 }

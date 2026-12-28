@@ -1,3 +1,5 @@
+import 'package:oasx/config/theme.dart' show Appearance;
+import 'package:oasx/modules/settings/appearance_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:oasx/api/api_client.dart';
