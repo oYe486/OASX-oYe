@@ -66,52 +66,45 @@ extension HomeDashboardStartupX on HomeDashboardController {
         return;
       }
       startupLoadingMessage.value = I18n.homeLoadingAutoLogin;
-      final connected = await ApiClient().testAddress();
-      if (connected) {
-        await _refreshScriptsAfterConnected(triggerAutoRun: triggerAutoRun);
-        await _refreshTranslationsAfterLogin();
-        return;
+      var connected = await _probeAddress();
+      // A stopped local server is expected before automatic deployment.
+      if (!connected &&
+          enableAutoDeploy &&
+          PlatformUtils.isDesktop &&
+          Get.isRegistered<SettingsController>() &&
+          Get.find<SettingsController>().autoDeploy.value) {
+        connected = await _deployAndReconnect();
       }
-
-      if (showFailureSnack) {
-        Get.snackbar(I18n.loginError.tr, I18n.loginErrorMsg.tr);
-      }
-      if (!enableAutoDeploy || !Get.isRegistered<SettingsController>()) {
+      if (!connected) {
         isStartupConnectionFailed.value = true;
+        if (showFailureSnack) {
+          Get.snackbar(I18n.loginError.tr, I18n.loginErrorMsg.tr);
+        }
         return;
       }
-
-      final settings = Get.find<SettingsController>();
-      if (!PlatformUtils.isDesktop || !settings.autoDeploy.value) {
-        isStartupConnectionFailed.value = true;
-        return;
-      }
-
-      final serverController = Get.isRegistered<ServerController>()
-          ? Get.find<ServerController>()
-          : Get.put<ServerController>(ServerController(), permanent: true);
-      startupLoadingMessage.value = I18n.homeLoadingAutoDeploying;
-      isStartupAutoDeploying.value = true;
-      try {
-        await serverController.run();
-        await _waitUntilDeployFinished(serverController);
-      } finally {
-        isStartupAutoDeploying.value = false;
-      }
-
-      startupLoadingMessage.value = I18n.homeLoadingAutoLogin;
-      final connectedAfterDeploy = await _waitForAddressConnected();
-      if (connectedAfterDeploy) {
-        await _refreshScriptsAfterConnected(triggerAutoRun: triggerAutoRun);
-        await _refreshTranslationsAfterLogin();
-        return;
-      }
-
-      isStartupConnectionFailed.value = true;
+      await _refreshScriptsAfterConnected(triggerAutoRun: triggerAutoRun);
+      await _refreshTranslationsAfterLogin();
     } finally {
       isStartupChecking.value = false;
       startupLoadingMessage.value = '';
     }
+  }
+
+  Future<bool> _deployAndReconnect() async {
+    final serverController = Get.isRegistered<ServerController>()
+        ? Get.find<ServerController>()
+        : Get.put<ServerController>(ServerController(), permanent: true);
+    startupLoadingMessage.value = I18n.homeLoadingAutoDeploying;
+    isStartupAutoDeploying.value = true;
+    try {
+      await serverController.run();
+      await _waitUntilDeployFinished(serverController);
+    } finally {
+      isStartupAutoDeploying.value = false;
+    }
+
+    startupLoadingMessage.value = I18n.homeLoadingAutoLogin;
+    return _waitForAddressConnected();
   }
 
   Future<void> _refreshScriptsAfterConnected({
@@ -143,7 +136,7 @@ extension HomeDashboardStartupX on HomeDashboardController {
     Duration delay = const Duration(milliseconds: 500),
   }) async {
     for (var i = 0; i < retries; i++) {
-      final connected = await ApiClient().testAddress();
+      final connected = await _probeAddress();
       if (connected) {
         return true;
       }

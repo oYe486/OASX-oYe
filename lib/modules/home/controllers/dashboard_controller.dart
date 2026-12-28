@@ -100,8 +100,13 @@ List<HomeWorkbenchTab> resolveHomeWorkbenchSidebarTabs(
 }
 
 class HomeDashboardController extends GetxController {
-  HomeDashboardController({HomeDashboardStorage? storage})
-    : _storage = storage ?? GetStorageHomeDashboardStorage();
+  HomeDashboardController({
+    HomeDashboardStorage? storage,
+    Future<bool> Function()? probeAddress,
+  }) : _storage = storage ?? GetStorageHomeDashboardStorage(),
+       _probeAddress = probeAddress ?? (() => ApiClient().testAddress());
+
+  final Future<bool> Function() _probeAddress;
 
   final HomeDashboardStorage _storage;
   static bool _hasCheckedStartupConnection = false;
