@@ -284,27 +284,7 @@ class Args extends StatelessWidget {
               child: Text('schedule_undo_time'.tr),
             );
           }
-          if (!controller.canRecalculate) return const SizedBox.shrink();
-          if (controller.hasPendingTimingOptions) {
-            return Text('schedule_external_time'.tr);
-          }
-          final recalculate = controller.recalculateSchedule.value;
-          return Wrap(
-            spacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TextButton.icon(
-                icon: Icon(recalculate ? Icons.undo : Icons.update),
-                onPressed: controller.toggleRecalculation,
-                label: Text(
-                  recalculate
-                      ? 'schedule_undo_recalculate'.tr
-                      : 'schedule_recalculate'.tr,
-                ),
-              ),
-              Text(recalculate ? 'schedule_on_save'.tr : 'schedule_keep'.tr),
-            ],
-          );
+          return const SizedBox.shrink();
         }),
       );
     }
@@ -362,9 +342,7 @@ class ArgsDraftBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final controller = Get.find<ArgsController>();
-      final dirtyCount =
-          controller.dirtyFieldKeys.length +
-          (controller.recalculateSchedule.value ? 1 : 0);
+      final dirtyCount = controller.dirtyFieldKeys.length;
       final scopeCount = controller.scopeScriptCount.value;
       final pendingCount = dirtyCount * scopeCount;
       return DecoratedBox(

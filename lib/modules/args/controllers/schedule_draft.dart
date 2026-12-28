@@ -16,9 +16,6 @@ extension ScheduleDraft on ArgsController {
 
   bool get isTimedSchedule => timingRule != null && executionMode == '定时执行';
 
-  bool get canRecalculate => timingRule?.canRecalculate == true;
-
-  // The planner reads these task-specific settings from the saved task.
   bool _isTimingOption(String key) =>
       key == 'dokan_config::weekend_abyss_enable' ||
       key == 'frog_boss_config::before_end_frog' ||
@@ -38,40 +35,22 @@ extension ScheduleDraft on ArgsController {
         field.title: field.value,
   };
 
-  void toggleRecalculation() {
-    if (!isTimedSchedule ||
-        !canRecalculate ||
-        hasPendingTimingOptions ||
-        isSavingDraft.value ||
-        isFieldDirty(
-          ArgsController.schedulerGroup,
-          ArgsController.nextRunArg,
-        )) {
-      return;
-    }
-    _appliedSchedules.clear();
-    recalculateSchedule.toggle();
-  }
-
   Future<bool> _saveSchedule(int generation, List<String> keys) async {
     const group = ArgsController.schedulerGroup;
     final changes = scheduleChanges;
-    final recalculate = recalculateSchedule.value;
-    if (changes.isNotEmpty || recalculate) {
+    if (changes.isNotEmpty) {
       final targets =
           await _scheduleTargets?.call(_loadedConfig, _loadedTask) ??
           _scopeScripts;
       if (_loadGeneration != generation || targets.isEmpty) return false;
       final errors = <String>[];
       for (final config in targets) {
-        // Keep successful plans on a partial failure. A retry must not
-        // recalculate them a second time or draw a different random delay.
+        // Retry only profiles that failed to save.
         if (_appliedSchedules.containsKey(config)) continue;
         final result = await ApiClient().applySchedule(
           config,
           _loadedTask,
           changes: changes,
-          recalculate: recalculate,
         );
         if (_loadGeneration != generation) return false;
         if (result.isSuccess && result.data != null) {
@@ -102,7 +81,6 @@ extension ScheduleDraft on ArgsController {
       _originalValues[_fieldKey(group, next.title)] = next.value;
     }
     _appliedSchedules.clear();
-    recalculateSchedule.value = false;
     groupsData.refresh();
     return true;
   }

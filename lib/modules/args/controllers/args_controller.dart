@@ -8,7 +8,6 @@ class ArgsController extends GetxController {
   final fieldErrors = <String, String>{}.obs;
   final isDraftMode = false.obs;
   final isSavingDraft = false.obs;
-  final recalculateSchedule = false.obs;
   final scopeScriptCount = 1.obs;
   static const String schedulerGroup = 'scheduler';
   static const String nextRunArg = 'next_run';
@@ -71,7 +70,6 @@ class ArgsController extends GetxController {
     _saveArgumentOverride = saveArgumentOverride;
     _scheduleTargets = scheduleTargets;
     _appliedSchedules.clear();
-    recalculateSchedule.value = false;
     isDraftMode.value = stagingMode;
     dirtyFieldKeys.clear();
     fieldErrors.clear();
@@ -185,9 +183,6 @@ class ArgsController extends GetxController {
     }
     if (group == schedulerGroup) {
       _appliedSchedules.clear();
-      if (argument == nextRunArg || argument == 'execution_mode') {
-        recalculateSchedule.value = false;
-      }
     }
     model.value = value;
     final key = _fieldKey(group, argument);
@@ -196,7 +191,6 @@ class ArgsController extends GetxController {
     } else {
       dirtyFieldKeys.add(key);
     }
-    if (hasPendingTimingOptions) recalculateSchedule.value = false;
     final error = validateArgument(model, value);
     if (error == null || error.isEmpty) {
       fieldErrors.remove(key);
@@ -253,8 +247,7 @@ class ArgsController extends GetxController {
     return fieldErrors[_fieldKey(group, argument)];
   }
 
-  bool get hasDraftChanges =>
-      dirtyFieldKeys.isNotEmpty || recalculateSchedule.value;
+  bool get hasDraftChanges => dirtyFieldKeys.isNotEmpty;
 
   String get currentConfig => _loadedConfig;
 
@@ -268,7 +261,6 @@ class ArgsController extends GetxController {
   }
 
   Future<void> discardDraftChanges() async {
-    recalculateSchedule.value = false;
     _appliedSchedules.clear();
     for (final entry in groupsData.value.entries) {
       for (final member in entry.value.members.cast<ArgumentModel>()) {
@@ -366,7 +358,7 @@ class ArgsController extends GetxController {
           savedKeys.add(key);
         }
       }
-      if ((schedulerKeys.isNotEmpty || recalculateSchedule.value) &&
+      if (schedulerKeys.isNotEmpty &&
           (allSuccess || !hasPendingTimingOptions)) {
         final saved = await _saveSchedule(generation, schedulerKeys);
         if (generation != _loadGeneration) return false;
@@ -562,7 +554,6 @@ class ArgumentModel {
   final List<String> executionModes;
   final List<String> timingRules;
   final String? ruleHint;
-  final bool canRecalculate;
   String? planReason;
 
   ArgumentModel(
@@ -577,7 +568,6 @@ class ArgumentModel {
     this.executionModes = const [],
     this.timingRules = const [],
     this.ruleHint,
-    this.canRecalculate = true,
     this.planReason,
     this.source,
   });
@@ -598,7 +588,6 @@ class ArgumentModel {
       type: json['type'] as String,
       executionModes: List<String>.from(json['execution_modes'] ?? const []),
       timingRules: List<String>.from(json['timing_rules'] ?? const []),
-      canRecalculate: json['can_recalculate'] as bool? ?? true,
       ruleHint: json['rule_hint'] as String?,
       planReason: json['plan_reason'] as String?,
     );

@@ -12,13 +12,12 @@ extension ApiClientScriptX on ApiClient {
     String scriptName,
     String taskName, {
     required Map<String, dynamic> changes,
-    required bool recalculate,
   }) async {
     const fallback = '调度设置保存失败';
     try {
       final response = await NetOptions.instance.dio.post<dynamic>(
         '/$scriptName/$taskName/schedule/apply',
-        data: {'changes': changes, 'recalculate': recalculate},
+        data: {'changes': changes},
         options: _configNoCacheOptions().copyWith(
           contentType: Headers.jsonContentType,
           receiveTimeout: const Duration(seconds: 10),

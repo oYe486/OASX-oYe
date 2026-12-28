@@ -48,7 +48,6 @@ Map<String, dynamic> parameters({bool special = false}) => {
       'value': special ? '任务专用规则' : interval,
       'enumEnum': special ? ['任务专用规则'] : [interval, fixed, cross],
       'execution_modes': [timed],
-      'can_recalculate': !special,
       if (special) 'rule_hint': '在游戏内读取剩余时间',
     },
     if (!special) ...[
@@ -190,7 +189,6 @@ void main() {
         'server_update': '12:30:00',
         'delay_date': '2',
       },
-      'recalculate': false,
     });
     expect(c.findArgument(group, 'success_interval')!.value, '00 06:00:00');
     expect(c.findArgument(group, 'next_run')!.value, updated);
@@ -201,10 +199,8 @@ void main() {
     expect(backend.saves.last.data['changes'], {'enable': false});
   });
 
-  test('task-specific settings invalidate a pending recalculation', () async {
+  test('manual mode discards hidden task-specific timing settings', () async {
     final c = await load();
-    c.toggleRecalculation();
-    expect(c.recalculateSchedule.value, isTrue);
     c.stageArgumentChange(
       'dokan_config',
       'weekend_abyss_enable',
@@ -212,9 +208,6 @@ void main() {
       'boolean',
     );
     expect(c.hasPendingTimingOptions, isTrue);
-    expect(c.recalculateSchedule.value, isFalse);
-    c.toggleRecalculation();
-    expect(c.recalculateSchedule.value, isFalse);
     expect(backend.saves, isEmpty);
     c.stageArgumentChange(group, 'execution_mode', manual, 'enum');
     expect(await c.saveDraftChanges(), isTrue);
@@ -226,52 +219,43 @@ void main() {
     expect(c.hasDraftChanges, isFalse);
   });
 
-  test(
-    'manual and idle modes never send dormant dates or recalculate',
-    () async {
-      final c = await load();
-      for (final mode in [manual, idle]) {
-        c.toggleRecalculation();
-        c.stageArgumentChange(group, 'next_run', updated, 'date_time');
-        expect(c.recalculateSchedule.value, isFalse);
-        c.stageArgumentChange(group, 'execution_mode', mode, 'enum');
-        expect(c.isTimedSchedule, isFalse);
-        expect(
-          c.isArgumentVisible(group, c.findArgument(group, 'enable')!),
-          isTrue,
-        );
-        expect(await c.saveDraftChanges(), isTrue);
-        expect(backend.saves.last.data, {
-          'changes': {'execution_mode': mode},
-          'recalculate': false,
-        });
-      }
-    },
-  );
+  test('manual and idle modes never send dormant dates', () async {
+    final c = await load();
+    for (final mode in [manual, idle]) {
+      c.stageArgumentChange(group, 'next_run', updated, 'date_time');
+      c.stageArgumentChange(group, 'execution_mode', mode, 'enum');
+      expect(c.isTimedSchedule, isFalse);
+      expect(
+        c.isArgumentVisible(group, c.findArgument(group, 'enable')!),
+        isTrue,
+      );
+      expect(await c.saveDraftChanges(), isTrue);
+      expect(backend.saves.last.data, {
+        'changes': {'execution_mode': mode},
+      });
+    }
+  });
 
   test(
     'manual next run replaces only one date, cancel makes no request',
     () async {
       final c = await load();
-      c.toggleRecalculation();
+      c.stageArgumentChange(group, 'next_run', updated, 'date_time');
       expect(c.hasDraftChanges, isTrue);
       await c.discardDraftChanges();
       expect(await c.saveDraftChanges(), isTrue);
       expect(backend.saves, isEmpty);
-      c.toggleRecalculation();
       c.stageArgumentChange(group, 'next_run', updated, 'date_time');
-      c.toggleRecalculation();
       expect(await c.saveDraftChanges(), isTrue);
       expect(backend.saves.single.data, {
         'changes': {'next_run': updated},
-        'recalculate': false,
       });
     },
   );
 
-  test('recalculation retries only the failed linked profile', () async {
+  test('schedule save retries only the failed linked profile', () async {
     final c = await load(targets: (source, task) async => [source, 'other']);
-    c.toggleRecalculation();
+    c.stageArgumentChange(group, 'enable', false, 'boolean');
     backend.failed.add('/other/Pets/schedule/apply');
     expect(await c.saveDraftChanges(), isFalse);
     expect(c.fieldErrors.values.single, contains('执行时刻超出活动窗口'));
@@ -284,7 +268,9 @@ void main() {
       '/other/Pets/schedule/apply',
     ]);
     for (final request in backend.saves) {
-      expect(request.data, {'changes': {}, 'recalculate': true});
+      expect(request.data, {
+        'changes': {'enable': false},
+      });
     }
     expect(c.hasDraftChanges, isFalse);
   });
@@ -328,19 +314,16 @@ void main() {
       backend.requests.where((q) => q.path.contains('/schedule/')),
       isEmpty,
     );
-    final recalc = find.text('重新计算下次执行时间');
-    await tester.ensureVisible(recalc);
-    await tester.tap(recalc);
-    await tester.pump();
-    expect(c.recalculateSchedule.value, isTrue);
-    expect(find.text('撤销重新计算'), findsOneWidget);
-    expect(find.text('保存时将从现在重新计算'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('重新计算下次执行时间'), findsNothing);
+    expect(find.text('仅保存规则将保留当前计划'), findsNothing);
+    c.stageArgumentChange(group, 'next_run', updated, 'date_time');
     await tester.pumpAndSettle();
-    expect(
-      backend.requests.where((q) => q.path.contains('/schedule/')),
-      isEmpty,
-    );
+    final undo = find.text('撤销指定时间');
+    await tester.ensureVisible(undo);
+    await tester.tap(undo);
+    await tester.pumpAndSettle();
+    expect(undo, findsNothing);
+    expect(c.findArgument(group, 'next_run')!.value, original);
     c.stageArgumentChange(group, 'timing_rule', fixed, 'enum');
     await tester.pump();
     expect(find.text('成功后间隔'), findsNothing);
@@ -350,7 +333,6 @@ void main() {
     expect(find.text('启用'), findsOneWidget);
     expect(find.text('定时规则'), findsNothing);
     expect(find.text('重新计算下次执行时间'), findsNothing);
-    expect(c.recalculateSchedule.value, isFalse);
     expect(backend.saves, isEmpty);
     expect(tester.takeException(), isNull);
   });
