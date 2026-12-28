@@ -1,6 +1,20 @@
-# OASX V3.2 Windows 工作台
+# OASX-oYe
 
-这个 Flutter 应用拥有独立入口、Windows 程序标识和本地偏好目录。可执行文件为 OASX.exe。仓库根部的旧应用可以继续单独构建。两个应用操作同一后端时会看到相同的任务和配置，请避免在两个窗口重复发出调度指令。
+面向 Windows 的《阴阳师》自动化桌面客户端，使用 Flutter 构建。V3.2 将任务队列、模拟器画面和实时日志放在同一工作台，方便在多套配置之间切换、调整计划和定位失败原因。
+
+**[配套后端](https://github.com/oYe486/OnmyojiAutoScript-oYe) · [提交反馈](https://github.com/oYe486/OASX-oYe/issues) · [许可证](LICENSE)**
+
+## 首次连接
+
+1. 按 [后端启动说明](https://github.com/oYe486/OnmyojiAutoScript-oYe#在-windows-上启动) 启动 Python 服务，确认 [本机服务检查页](http://127.0.0.1:22288/test) 可访问。
+2. 打开 `OASX.exe`，在连接页使用 `http://127.0.0.1:22288`。端口有调整时，请以服务启动日志为准。若希望从客户端管理服务，在后端服务页选择包含 `server.py` 的目录。
+3. 选择或新建配置，检查设备与监控画面，再从总览选择一项任务。请避免在多个窗口对同一配置重复提交指令。
+
+## 工作台
+
+- **布局与外观** 支持调整三栏比例、切换上下或并排布局，以及六套配色和跟随系统明暗模式。
+- **任务与参数** 支持手动、定时和闲时任务，可查看队列、调整计划、编辑参数并管理多套配置。
+- **监控与诊断** 可查看设备画面、点击位置和识别区域，通过实时日志回看近期画面。提交反馈前请遮盖账号、令牌和设备信息。
 
 ## 使用
 
@@ -13,9 +27,11 @@
 
 ## 构建和验证
 
-在本目录运行以下命令，Windows 需要 Flutter、Visual Studio C++ 桌面工具和插件符号链接支持。
+准备 Flutter 3.35 或更高版本（Dart 3.9 至 4.0 以下）、Visual Studio 的“使用 C++ 的桌面开发”工作负载，并启用 Windows 符号链接支持。打开 PowerShell 执行以下命令。
 
 ~~~powershell
+git clone https://github.com/oYe486/OASX-oYe.git
+cd OASX-oYe
 flutter pub get
 flutter analyze --no-pub
 flutter test --no-pub -r expanded
@@ -29,3 +45,10 @@ flutter build windows --release --no-pub
 - 设备进程使用按后端根路径和配置名隔离的 Windows 会话内存映射，仅保留最近 32 条点击元数据。脚本不等待画面，监控不可用时不阻塞输入。
 - 视频桥使用原有随机路径和回环 HTTP 流。大端长度头的最高位标记点击 JSON，普通包仍为 JPEG，零长度包仍是心跳。控件按实际等比显示区域换算坐标，排除画面留边。
 - 应用沿用原项目的参数编辑、调度、日志、配置管理、诊断与服务模块。V3.2 桌面界面入口在 lib/modules/home/widgets/desktop.dart。
+
+
+## 来源与许可
+
+基于 [OASX](https://github.com/AzurTian/OASX) 继续开发。感谢上游作者与贡献者。本仓库仅包含新版桌面客户端，[Gitee](https://gitee.com/oYe486/oasx) 中对应的目录为 `desktop_v32/`。
+
+本项目采用 [GNU GPL v3.0](LICENSE)。监控组件的第三方许可文件随 [assets/monitor](assets/monitor/) 提供。请遵守游戏服务条款，自行评估自动化操作可能带来的账号风险。
